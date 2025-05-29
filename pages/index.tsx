@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../lib/context/AuthContext';
+import { useAuth } from '../src/lib/context/AuthContext';
+import React from 'react';
 
 const IndexPage = () => {
   const navigate = useNavigate();

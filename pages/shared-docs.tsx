@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Layout from '../components/Layout';
 import { useUser } from '../components/useUser';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Card, CardHeader, CardTitle, CardContent } from '../src/components/ui/card';
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '../src/components/ui/table';
+import { Alert, AlertDescription, AlertTitle } from '../src/components/ui/alert';
 import { FileText, AlertTriangle, FolderOpen, Users } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { documentHelpers, withErrorHandling } from '@/helper/backend_helper';
-import type { DocumentMetadata } from '@/helper/backend_helper';
+// import { Button } from '../src/components/ui/button';
+import { documentHelpers, withErrorHandling } from '../src/helper/backend_helper';
+import type { DocumentMetadata } from '../src/helper/backend_helper';
+import React from 'react';
 
 interface SharedDocument extends DocumentMetadata {
   mime_type: string;

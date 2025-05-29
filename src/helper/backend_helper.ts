@@ -1,4 +1,4 @@
-import { AUTH_PATHS, USER_PATHS, DOCUMENT_PATHS, CONVERSION_PATHS, ADMIN_PATHS, getFullUrl } from '../../utils/api-paths';
+import { AUTH_PATHS, USER_PATHS, DOCUMENT_PATHS, CONVERSION_PATHS, ADMIN_PATHS, getFullUrl } from '../utils/api-paths';
 
 // Types for request/response data
 export interface OtpRequest {

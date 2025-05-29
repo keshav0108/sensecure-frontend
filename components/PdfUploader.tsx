@@ -1,8 +1,8 @@
 import React, { useEffect, useState, ChangeEvent, FormEvent } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Card, CardHeader, CardTitle, CardContent } from '../src/components/ui/card';
+import { Button } from '../src/components/ui/button';
+import { Alert, AlertDescription } from '../src/components/ui/alert';
 // import { Badge } from '@/components/ui/badge';
 import { UploadCloud, FileText, Loader2 } from 'lucide-react';
 

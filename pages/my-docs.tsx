@@ -10,10 +10,11 @@ import { Alert, AlertTitle, AlertDescription } from '../src/components/ui/alert'
 import { Plus, FileText, AlertTriangle, FolderOpen, Settings, FileWarning } from 'lucide-react';
 // import CardWrapper from 'components/Cardwrapper';
 import CardWrapper from '../components/Cardwrapper';
-import { useUser } from '../lib/context/UserContext';
+import { useUser } from '../src/lib/context/UserContext';
 import { OnboardingModal } from '../components/OnboardingModal';
 import { documentHelpers, withErrorHandling } from '../src/helper/backend_helper';
 import type { DocumentMetadata } from '../src/helper/backend_helper';
+import React from 'react';
 
 interface Document {
   id: string;

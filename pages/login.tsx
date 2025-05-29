@@ -1,11 +1,12 @@
-import { useState, FormEvent } from 'react';
+import React, { useState, FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../lib/context/AuthContext';
+import { useAuth } from '../src/lib/context/AuthContext';
 import { authHelpers, withErrorHandling } from '../src/helper/backend_helper';
+
 
 const LoginPage = () => {
   const navigate = useNavigate();
-  const { isLoading: authLoading, setUser } = useAuth(); // Make sure AuthContext has setUser
+  const { isLoading: authLoading } = useAuth();
 
   const [email, setEmail] = useState('');
   const [otpToken, setOtpToken] = useState('');
@@ -13,6 +14,7 @@ const LoginPage = () => {
   const [formLoading, setFormLoading] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [otpRequestTime, setOtpRequestTime] = useState<number | null>(null);
+  const [user, setUser] = useState<{email: string} | undefined>(undefined);
 
   const handleRequestOTP = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

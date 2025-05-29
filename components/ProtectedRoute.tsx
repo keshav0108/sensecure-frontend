@@ -1,19 +1,21 @@
 import { useEffect } from 'react'
-import { useRouter } from 'next/router'
-import { useAuth } from '../lib/context/AuthContext'
+import { useAuth } from '../src/lib/context/AuthContext'
+import { useLocation, useNavigate } from 'react-router-dom'
+import React from 'react'
 
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth()
-  const router = useRouter()
+  const location = useLocation()
+  const navigate = useNavigate()
 
   useEffect(() => {
-    // Check if we're on the client-side
+    // Check if we're on the client-side (browser)
     if (typeof window !== 'undefined') {
-      if (!isLoading && !user && router.pathname !== '/login') {
-        router.push('/login')
+      if (!isLoading && !user && location.pathname !== '/login') {
+        navigate('/login', { replace: true })
       }
     }
-  }, [user, isLoading, router])
+  }, [user, isLoading, location.pathname, navigate])
 
   // Show loading indicator while checking auth status
   if (isLoading) {
@@ -28,10 +30,10 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   }
 
   // If we're on a protected route and there's no user, don't render children
-  if (!user && router.pathname !== '/login') {
+  if (!user && location.pathname !== '/login') {
     return null
   }
 
   // If we have a user or we're on the login page, render children
   return <>{children}</>
-} 
+}

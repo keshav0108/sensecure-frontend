@@ -11,7 +11,7 @@ import { Button } from "../src/components/ui/button";
 import { Input } from "../src/components/ui/input";
 import { Label } from "../src/components/ui/label";
 import { Loader2 } from 'lucide-react';
-import { useAuth } from '../lib/context/AuthContext';
+import { useAuth } from '../src/lib/context/AuthContext';
 import { createSupabaseBrowserClient } from '../lib/supabase/client';
 
 interface OnboardingModalProps {

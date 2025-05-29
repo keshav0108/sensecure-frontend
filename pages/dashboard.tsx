@@ -3,17 +3,18 @@ import { useNavigate } from 'react-router-dom'; // If you're now using React Rou
 import Layout from '../components/Layout';
 import { Link } from 'react-router-dom';
 
-import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/card';
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '../components/ui/table';
-import { Button } from '../components/ui/button';
-import { Alert, AlertTitle, AlertDescription } from '../components/ui/alert';
-import { Badge } from '../components/ui/badge';
+import { Card, CardHeader, CardTitle, CardContent } from '../src/components/ui/card';
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '../src/components/ui/table';
+import { Button } from '../src/components/ui/button';
+import { Alert, AlertTitle, AlertDescription } from '../src/components/ui/alert';
+import { Badge } from '../src/components/ui/badge';
 
 import { ShieldAlert, KeyRound, Plus, FileText, FileWarning, Upload } from 'lucide-react';
-import { useUser } from '../lib/context/UserContext';
+import { useUser } from '../src/lib/context/UserContext';
 import { OnboardingModal } from '../components/OnboardingModal';
 import { documentHelpers, withErrorHandling } from '../helper/backend_helper';
 import type { DocumentMetadata } from '../helper/backend_helper';
+import React from 'react';
 
 interface DocumentRow extends DocumentMetadata {
   status: string;

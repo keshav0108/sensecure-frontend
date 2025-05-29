@@ -1,7 +1,12 @@
-import dynamic from 'next/dynamic';
+import React, { Suspense, lazy } from 'react';
 
-const PdfUploader = dynamic(() => import('../components/PdfUploader'), { ssr: false });
+// Lazy load the PdfUploader component
+const PdfUploader = lazy(() => import('../components/PdfUploader'));
 
 export default function UploadPage() {
-  return <PdfUploader />;
-} 
+  return (
+    <Suspense fallback={<div>Loading PDF uploader...</div>}>
+      <PdfUploader />
+    </Suspense>
+  );
+}
