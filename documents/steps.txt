@@ -1,0 +1,65 @@
+Email-OTP Login Implementation Checklist
+1. Database Preparation
+[ ] Create otps table
+Columns: id (PK), email, otp_hash, expires_at, used (boolean, default false), created_at.
+[ ] Ensure access_list table exists
+Columns: id (PK), email, added_by, added_at.
+[ ] (Optional) Update users table
+Ensure it can store users created on first OTP login.
+2. Backend: API Endpoints
+[ ] Create /api/auth/request-otp.ts
+Accepts: { email }
+Checks if email is in access_list.
+Generates secure OTP, hashes it, stores in otps table with expiry.
+Sends OTP to email (integrate with email provider).
+Returns success/error.
+[ ] Create /api/auth/verify-otp.ts
+Accepts: { email, otp }
+Verifies OTP (hash, expiry, single-use).
+Marks OTP as used.
+If user does not exist, create user in users table.
+Issues session/JWT (or uses Supabase Auth custom token).
+Returns session/user info or error.
+3. Email Provider Integration
+[ ] Set up email provider (e.g., SendGrid, Resend, etc.)
+Add API keys to environment variables.
+Implement email sending logic in request-otp endpoint.
+4. Frontend: Login Flow
+[ ] Update pages/login.tsx
+Remove password field and logic.
+Step 1: Email input + "Send OTP" button (calls /api/auth/request-otp).
+Step 2: OTP input + "Verify OTP" button (calls /api/auth/verify-otp).
+Show loading, error, and success states.
+[ ] Remove or redirect pages/signup.tsx
+No signup needed; redirect to login or show message.
+[ ] Update any other login forms (e.g., PDF viewer)
+Remove password field.
+Add OTP request/verify steps.
+5. Session/User Context
+[ ] Update components/UserContext.tsx if needed
+If using custom JWT/session, update logic to fetch user from new session.
+If using Supabase Auth, ensure session is set after OTP login.
+6. Access List Management
+[ ] Update access list UI (e.g., in document management)
+Allow admin to add any email (not just registered users).
+Ensure emails in access_list can receive OTPs.
+7. Security & Rate Limiting
+[ ] Hash OTPs before storing in DB.
+[ ] Set OTP expiry (e.g., 5 minutes).
+[ ] Mark OTP as used after successful verification.
+[ ] Rate-limit OTP requests per email/IP (to prevent abuse).
+8. Testing
+[ ] Test OTP request and delivery (email arrives, correct format).
+[ ] Test OTP verification (valid, expired, reused, wrong OTP).
+[ ] Test first-time login (user creation).
+[ ] Test access list (only allowed emails can request OTP).
+[ ] Test login on all relevant UIs (main app, PDF viewer, etc.).
+[ ] Test session persistence and logout.
+9. Documentation
+[ ] Update README.md or PROJECT_DOCUMENTATION.md
+Describe new login flow.
+Add setup instructions for email provider and environment variables.
+10. Deployment
+[ ] Add new environment variables to deployment platform.
+[ ] Remove any password-based auth logic from production.
+[ ] Deploy and verify end-to-end.

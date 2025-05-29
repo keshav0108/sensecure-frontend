@@ -1,0 +1,14 @@
+/* Geist Sans and Mono from Google Fonts or a CDN */
+@import url('https://fonts.googleapis.com/css2?family=Geist&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist+Mono&display=swap');
+
+/* Mimic the CSS variable injection */
+:root {
+  --font-geist-sans: 'Geist', sans-serif;
+  --font-geist-mono: 'Geist Mono', monospace;
+}
+
+/* Apply variables as classes, similar to next/font/google */
+.font-wrapper {
+  font-family: var(--font-geist-sans);
+}

@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secure PDF Viewer</title>
+  <!-- Add pdf.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js"></script>
+  <!-- Add Supabase JS SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.7/dist/umd/supabase.min.js"></script>
+  <style>
+    body { font-family: sans-serif; background: #f7f7fa; margin: 0; padding: 0; }
+    #login-container, #pdf-container { max-width: 600px; margin: 40px auto; background: #fff; border-radius: 8px; box-shadow: 0 2px 8px #0001; padding: 2em; }
+    #pdf-canvas { width: 100%; border: 1px solid #ccc; border-radius: 4px; }
+    .hidden { display: none; }
+    .form-group { margin-bottom: 1em; }
+    .form-group label { display: block; margin-bottom: 0.5em; color: #333; }
+    .form-group input { width: 100%; padding: 0.75em; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+    .form-button { width: 100%; padding: 0.75em; background-color: #6366f1; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 1em; }
+    .form-button:disabled { background-color: #a5b4fc; }
+    #login-error { color: red; margin-bottom: 1em; text-align: center; }
+    #otp-info { margin-top: 0.5em; margin-bottom: 1em; font-size: 0.9em; color: #555; }
+  </style>
+</head>
+<body>
+  <div id="login-container">
+    <h2>Login to View Document</h2>
+    <div id="login-error"></div>
+
+    <form id="email-form">
+      <div class="form-group">
+        <label for="login-email">Email</label>
+        <input type="email" id="login-email" placeholder="you@example.com" required />
+      </div>
+      <button type="submit" id="send-otp-button" class="form-button">Send Login Code</button>
+    </form>
+
+    <form id="otp-form" class="hidden">
+      <p id="otp-info">A login code has been sent to your email address. Please enter it below.</p>
+      <div class="form-group">
+        <label for="otp-token">Login Code</label>
+        <input type="text" id="otp-token" placeholder="123456" required maxLength="6" />
+      </div>
+      <button type="submit" id="verify-otp-button" class="form-button">Verify Code</button>
+      <button type="button" id="change-email-button" style="background: none; border: none; color: #6366f1; cursor: pointer; padding: 0.5em 0; margin-top: 0.5em; display: block; width: auto;">Use different email</button>
+    </form>
+  </div>
+  <div id="pdf-container" class="hidden">
+    <h2>Secure PDF Document</h2>
+    <div style="position: relative;">
+      <canvas id="pdf-canvas"></canvas>
+      <!-- Transparent overlay to deter screenshots --> 
+      <div id="pdf-overlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;"></div>
+    </div>
+    <div id="pdf-navigation" style="display: flex; align-items: center; justify-content: center; gap: 1em; margin-top: 1em;">
+      <button id="prev-page" style="padding: 0.5em 1em; font-size: 1em;">&lt; Prev</button>
+      <span id="page-info" style="font-size: 1em; color: #555;"></span>
+      <button id="next-page" style="padding: 0.5em 1em; font-size: 1em;">Next &gt;</button>
+    </div>
+    <div id="watermark-info" style="margin-top: 1em; color: #888; font-size: 0.9em;"></div>
+  </div>
+  <div id="loading-indicator" style="display: none; text-align: center; margin-top: 2em;">
+    <span style="font-size: 1.5em;">Loading document...</span>
+    <br>
+    <svg width="40" height="40" viewBox="0 0 40 40" style="margin-top: 1em;">
+      <circle cx="20" cy="20" r="18" stroke="#6366f1" stroke-width="4" fill="none" stroke-linecap="round">
+        <animate attributeName="stroke-dasharray" values="1,150;90,150;90,150" dur="1.5s" repeatCount="indefinite"/>
+        <animate attributeName="stroke-dashoffset" values="0;-35;-124" dur="1.5s" repeatCount="indefinite"/>
+      </circle>
+    </svg>
+  </div>
+  <script>
+    if (window.location.protocol === 'file:') {
+      // Try to extract documentId from the filename if possible
+      var match = window.location.pathname.match(/([0-9a-fA-F\-]{36})/);
+      var docId = match ? match[1] : null;
+      // Get base URL from environment variable injected during build
+      var baseUrl = 'http://localhost:3000'; // This will be replaced during build
+      var hostedUrl = docId ? `${baseUrl}/documents/pdf-viewer.html?documentId=${docId}` : '${baseUrl}/documents/pdf-viewer.html';
+      window.location.replace(hostedUrl);
+    }
+
+    // Initialize Supabase client
+    // TODO: Replace with your actual Supabase URL and ANON KEY
+    const SUPABASE_URL = 'https://alphofpxkptfcelbtznd.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFscGhvZnB4a3B0ZmNlbGJ0em5kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDcyMjM2NDgsImV4cCI6MjA2Mjc5OTY0OH0.hTfM-O8miwFtlSFM58fvxD9bICoykLZdDC0KWmvIIpY';
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let currentEmail = ''; // To store email between OTP request and verification
+
+    async function checkAuthAndRender() {
+      const errorDiv = document.getElementById('login-error');
+      errorDiv.textContent = ''; // Clear previous errors
+
+      // Show loading indicator
+      document.getElementById('loading-indicator').style.display = 'block';
+      document.getElementById('login-container').classList.add('hidden');
+      document.getElementById('pdf-container').classList.add('hidden');
+      // Check for session
+      const { data: { session } } = await supabase.auth.getSession();
+      console.log('checkAuthAndRender: session', session);
+      if (!session) {
+        // Hide loading indicator
+        document.getElementById('loading-indicator').style.display = 'none';
+        // Show login container, specifically the email form part
+        document.getElementById('login-container').classList.remove('hidden');
+        document.getElementById('email-form').classList.remove('hidden');
+        document.getElementById('otp-form').classList.add('hidden');
+        document.getElementById('pdf-container').classList.add('hidden');
+        return;
+      }
+      // Hide login, show PDF container
+      document.getElementById('login-container').classList.add('hidden');
+      document.getElementById('pdf-container').classList.remove('hidden');
+      // Prevention: Disable right-click/context menu on the PDF area
+      document.getElementById('pdf-canvas').addEventListener('contextmenu', function(e) { e.preventDefault(); });
+      // Prevention: Block print/save keyboard shortcuts
+      window.addEventListener('keydown', function(e) {
+        if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 's')) {
+          e.preventDefault();
+          alert('Printing and saving are disabled for this document.');
+        }
+        // Block PrintScreen (best effort)
+        if (e.key === 'PrintScreen') {
+          e.preventDefault();
+          alert('Screenshots are discouraged for this document.');
+        }
+      });
+      // Prevention: Overlay a transparent div for screenshot deterrence (already in HTML)
+      // Store session for next step
+      window._supabaseSession = session;
+      // Fetch and store PDF as ArrayBuffer
+      const urlParams = new URLSearchParams(window.location.search);
+      const documentId = urlParams.get('documentId');
+      console.log('checkAuthAndRender: documentId', documentId);
+      if (!documentId) {
+        errorDiv.textContent = 'No documentId specified in URL.';
+        console.error('No documentId specified in URL.');
+        return;
+      }
+      try {
+        const jwt = session.access_token;
+        console.log('Attempting to fetch PDF for documentId:', documentId);
+        const response = await fetch(`/api/documents/${documentId}/view-watermarked-pdf`, {
+          headers: { 'Authorization': `Bearer ${jwt}` }
+        });
+        console.log('PDF fetch response:', response);
+        if (!response.ok) {
+          // Hide loading indicator
+          document.getElementById('loading-indicator').style.display = 'none';
+          errorDiv.textContent = 'Failed to fetch PDF: ' + (await response.text());
+          console.error('Failed to fetch PDF:', response.status, response.statusText);
+          return;
+        }
+        const pdfArrayBuffer = await response.arrayBuffer();
+        window._pdfArrayBuffer = pdfArrayBuffer;
+        // Render PDF in the canvas using pdf.js
+        try {
+          // Check for pdfjsLib on window or global
+          const pdfjs = window.pdfjsLib || (typeof pdfjsLib !== 'undefined' ? pdfjsLib : undefined);
+          if (!pdfjs) {
+            // Hide loading indicator
+            document.getElementById('loading-indicator').style.display = 'none';
+            errorDiv.textContent = 'PDF.js failed to load. Please check your internet connection or try again later.';
+            console.error('PDF.js is not loaded.');
+            return;
+          }
+          const loadingTask = pdfjs.getDocument({ data: pdfArrayBuffer });
+          loadingTask.promise.then(function(pdfDoc) {
+            // Hide loading indicator
+            document.getElementById('loading-indicator').style.display = 'none';
+            window._pdfDoc = pdfDoc;
+            window._currentPage = 1;
+            window._totalPages = pdfDoc.numPages;
+            renderPage(window._currentPage);
+            updatePageInfo();
+            // Enable/disable navigation buttons
+            document.getElementById('prev-page').onclick = function() {
+              if (window._currentPage > 1) {
+                window._currentPage--;
+                renderPage(window._currentPage);
+                updatePageInfo();
+              }
+            };
+            document.getElementById('next-page').onclick = function() {
+              if (window._currentPage < window._totalPages) {
+                window._currentPage++;
+                renderPage(window._currentPage);
+                updatePageInfo();
+              }
+            };
+            updateNavButtons();
+          }, function(reason) {
+            // Hide loading indicator
+            document.getElementById('loading-indicator').style.display = 'none';
+            errorDiv.textContent = 'Failed to load PDF: ' + reason;
+            console.error('Failed to load PDF:', reason);
+          });
+        } catch (renderErr) {
+          // Hide loading indicator
+          document.getElementById('loading-indicator').style.display = 'none';
+          errorDiv.textContent = 'Failed to render PDF.';
+          console.error('Failed to render PDF:', renderErr);
+        }
+      } catch (fetchErr) {
+        // Hide loading indicator
+        document.getElementById('loading-indicator').style.display = 'none';
+        errorDiv.textContent = 'Failed to fetch PDF.';
+        console.error('Failed to fetch PDF:', fetchErr);
+      }
+    }
+
+    // Request OTP handler
+    document.getElementById('email-form').onsubmit = async function(e) {
+      e.preventDefault();
+      const errorDiv = document.getElementById('login-error');
+      errorDiv.textContent = '';
+      const emailInput = document.getElementById('login-email');
+      const email = emailInput.value;
+      currentEmail = email; // Store email
+
+      const sendOtpButton = document.getElementById('send-otp-button');
+      sendOtpButton.disabled = true;
+      sendOtpButton.textContent = 'Sending...';
+
+      try {
+        const response = await fetch('/api/auth/request-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || 'Failed to send OTP. Please try again.');
+        }
+
+        document.getElementById('email-form').classList.add('hidden');
+        document.getElementById('otp-form').classList.remove('hidden');
+        document.getElementById('otp-info').textContent = `A login code has been sent to ${email}. Please enter it below.`;
+        document.getElementById('otp-token').focus();
+      } catch (err) {
+        errorDiv.textContent = err.message;
+        console.error('Request OTP error:', err);
+      } finally {
+        sendOtpButton.disabled = false;
+        sendOtpButton.textContent = 'Send Login Code';
+      }
+    };
+
+    // Verify OTP handler
+    document.getElementById('otp-form').onsubmit = async function(e) {
+      e.preventDefault();
+      const errorDiv = document.getElementById('login-error');
+      errorDiv.textContent = '';
+      const otpTokenInput = document.getElementById('otp-token');
+      const token = otpTokenInput.value;
+
+      if (!currentEmail) {
+        errorDiv.textContent = 'Email not found. Please try sending the code again.';
+        // Optionally switch back to email form
+        document.getElementById('otp-form').classList.add('hidden');
+        document.getElementById('email-form').classList.remove('hidden');
+        document.getElementById('login-email').focus();
+        return;
+      }
+      
+      const verifyOtpButton = document.getElementById('verify-otp-button');
+      verifyOtpButton.disabled = true;
+      verifyOtpButton.textContent = 'Verifying...';
+
+      try {
+        const response = await fetch('/api/auth/verify-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: currentEmail, token })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || 'Failed to verify OTP. Please check the code and try again.');
+        }
+
+        if (data.session && data.session.access_token && data.session.refresh_token) {
+          // Set the session for the client-side Supabase instance
+          const { error: setError } = await supabase.auth.setSession({
+            access_token: data.session.access_token,
+            refresh_token: data.session.refresh_token,
+          });
+          if (setError) {
+            throw new Error(setError.message || 'Failed to set session after OTP verification.');
+          }
+          console.log('Session set successfully after OTP verification.');
+          otpTokenInput.value = ''; // Clear OTP input
+          checkAuthAndRender(); // Proceed to load PDF
+        } else {
+          throw new Error('Verification successful, but no session data received. Please try again.');
+        }
+      } catch (err) {
+        errorDiv.textContent = err.message;
+        console.error('Verify OTP error:', err);
+      } finally {
+        verifyOtpButton.disabled = false;
+        verifyOtpButton.textContent = 'Verify Code';
+      }
+    };
+    
+    // Handler for "Use different email" button
+    document.getElementById('change-email-button').onclick = function() {
+        document.getElementById('otp-form').classList.add('hidden');
+        document.getElementById('email-form').classList.remove('hidden');
+        document.getElementById('login-error').textContent = '';
+        document.getElementById('otp-token').value = ''; // Clear OTP
+        currentEmail = ''; // Clear stored email
+        document.getElementById('login-email').focus();
+    };
+
+    // On load, check auth and render
+    console.log('Initial load: calling checkAuthAndRender');
+    checkAuthAndRender();
+
+    function renderPage(pageNum) {
+      window._pdfDoc.getPage(pageNum).then(function(page) {
+        const scale = 1.5;
+        const viewport = page.getViewport({ scale: scale });
+        const canvas = document.getElementById('pdf-canvas');
+        const context = canvas.getContext('2d');
+        canvas.height = viewport.height;
+        canvas.width = viewport.width;
+        const renderContext = {
+          canvasContext: context,
+          viewport: viewport
+        };
+        page.render(renderContext);
+        // Display watermark info (user email or id)
+        var session = window._supabaseSession;
+        var watermarkInfoDiv = document.getElementById('watermark-info');
+        if (session && session.user) {
+          var email = session.user.email || '';
+          var id = session.user.id || '';
+          watermarkInfoDiv.textContent = 'This document is watermarked for: ' + (email ? email : id);
+        } else {
+          watermarkInfoDiv.textContent = 'This document is watermarked for your account.';
+        }
+        updateNavButtons();
+      });
+    }
+    function updatePageInfo() {
+      document.getElementById('page-info').textContent = `Page ${window._currentPage} of ${window._totalPages}`;
+    }
+    function updateNavButtons() {
+      document.getElementById('prev-page').disabled = window._currentPage <= 1;
+      document.getElementById('next-page').disabled = window._currentPage >= window._totalPages;
+    }
+  </script>
+</body>
+</html> 

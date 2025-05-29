@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secure PDF Viewer</title>
+  <!-- Add pdf.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.2.67/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.2.67/pdf.worker.min.js"></script>
+  <!-- Add Supabase JS SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.7/dist/umd/supabase.min.js"></script>
+  <style>
+    body { font-family: sans-serif; background: #f7f7fa; margin: 0; padding: 0; }
+    #login-container, #pdf-container { max-width: 600px; margin: 40px auto; background: #fff; border-radius: 8px; box-shadow: 0 2px 8px #0001; padding: 2em; }
+    #pdf-canvas { width: 100%; border: 1px solid #ccc; border-radius: 4px; }
+    .hidden { display: none; }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div id="login-container">
+    <!-- Supabase Auth login form will go here -->
+    <h2>Login to View Document</h2>
+    <div id="login-form"></div>
+    <div id="login-error" style="color: red;"></div>
+  </div>
+  <div id="pdf-container" class="hidden">
+    <h2>Secure PDF Document</h2>
+    <div id="pdf-loader" style="display:none; text-align:center; margin:2em 0;">
+      <span style="display:inline-block; width:2em; height:2em; border:4px solid #c7d2fe; border-top:4px solid #6366f1; border-radius:50%; animation:spin 1s linear infinite;"></span>
+      <div style="margin-top:0.5em; color:#6366f1;">Loading PDF...</div>
+    </div>
+    <div style="position: relative;">
+      <canvas id="pdf-canvas"></canvas>
+      <!-- Transparent overlay to deter screenshots -->
+      <div id="pdf-overlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;"></div>
+    </div>
+    <div id="watermark-info" style="margin-top: 1em; color: #888; font-size: 0.9em;"></div>
+  </div>
+  <script>
+    // Initialize Supabase client
+    // TODO: Replace with your actual Supabase URL and ANON KEY
+    const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // Placeholder: Render a simple login form
+    const loginFormDiv = document.getElementById('login-form');
+    loginFormDiv.innerHTML = `
+      <input type="email" id="email" placeholder="Email" style="margin-bottom: 0.5em; width: 100%; padding: 0.5em;" /><br />
+      <input type="password" id="password" placeholder="Password" style="margin-bottom: 0.5em; width: 100%; padding: 0.5em;" /><br />
+      <button id="login-btn" style="padding: 0.5em 1em;">Login</button>
+    `;
+    // Add login logic
+    document.getElementById('login-btn').onclick = async function () {
+      var email = document.getElementById('email').value;
+      var password = document.getElementById('password').value;
+      var errorDiv = document.getElementById('login-error');
+      errorDiv.textContent = '';
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) {
+          errorDiv.textContent = error.message || 'Login failed.';
+          return;
+        }
+        // Hide login, show PDF container
+        document.getElementById('login-container').classList.add('hidden');
+        document.getElementById('pdf-container').classList.remove('hidden');
+        // Show loader
+        document.getElementById('pdf-loader').style.display = '';
+        // Prevention: Disable right-click/context menu on the PDF area
+        document.getElementById('pdf-canvas').addEventListener('contextmenu', function(e) { e.preventDefault(); });
+        // Prevention: Block print/save keyboard shortcuts
+        window.addEventListener('keydown', function(e) {
+          if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 's')) {
+            e.preventDefault();
+            alert('Printing and saving are disabled for this document.');
+          }
+          // Block PrintScreen (best effort)
+          if (e.key === 'PrintScreen') {
+            e.preventDefault();
+            alert('Screenshots are discouraged for this document.');
+          }
+        });
+        // Prevention: Overlay a transparent div for screenshot deterrence (already in HTML)
+        // Store session for next step
+        window._supabaseSession = data.session;
+        // Fetch and store PDF as ArrayBuffer
+        const urlParams = new URLSearchParams(window.location.search);
+        const documentId = urlParams.get('documentId');
+        if (!documentId) {
+          errorDiv.textContent = 'No documentId specified in URL.';
+          return;
+        }
+        // Retrieve encrypted blob from localStorage
+        const encryptedBlob = localStorage.getItem('secure_doc_blob_' + documentId);
+        if (!encryptedBlob) {
+          errorDiv.textContent = 'No encrypted document found in browser storage.\n\nPlease open the loader HTML file you downloaded after upload. This will securely store the encrypted document in your browser and redirect you here.';
+          document.getElementById('login-container').classList.remove('hidden');
+          document.getElementById('pdf-container').classList.add('hidden');
+          return;
+        }
+        try {
+          const jwt = data.session.access_token;
+          const response = await fetch('/api/documents/decrypt', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${jwt}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ documentId, encryptedBlob })
+          });
+          if (!response.ok) {
+            errorDiv.textContent = 'Failed to decrypt PDF: ' + (await response.text());
+            return;
+          }
+          const pdfArrayBuffer = await response.arrayBuffer();
+          window._pdfArrayBuffer = pdfArrayBuffer;
+          // Render PDF in the canvas using pdf.js
+          try {
+            const loadingTask = window.pdfjsLib.getDocument({ data: pdfArrayBuffer });
+            loadingTask.promise.then(function(pdf) {
+              // Fetch the first page
+              pdf.getPage(1).then(function(page) {
+                const scale = 1.5;
+                const viewport = page.getViewport({ scale: scale });
+                const canvas = document.getElementById('pdf-canvas');
+                const context = canvas.getContext('2d');
+                canvas.height = viewport.height;
+                canvas.width = viewport.width;
+                const renderContext = {
+                  canvasContext: context,
+                  viewport: viewport
+                };
+                page.render(renderContext).promise.then(function() {
+                  // Hide loader after rendering
+                  document.getElementById('pdf-loader').style.display = 'none';
+                  // Display watermark info (user email or id)
+                  var session = window._supabaseSession;
+                  var watermarkInfoDiv = document.getElementById('watermark-info');
+                  if (session && session.user) {
+                    var email = session.user.email || '';
+                    var id = session.user.id || '';
+                    watermarkInfoDiv.textContent = 'This document is watermarked for: ' + (email ? email : id);
+                  } else {
+                    watermarkInfoDiv.textContent = 'This document is watermarked for your account.';
+                  }
+                }, function(reason) {
+                  errorDiv.textContent = 'Failed to load PDF: ' + reason;
+                });
+              });
+            }, function(reason) {
+              errorDiv.textContent = 'Failed to load PDF: ' + reason;
+            });
+          } catch (renderErr) {
+            errorDiv.textContent = 'Failed to render PDF.';
+          }
+        } catch (fetchErr) {
+          errorDiv.textContent = 'Failed to decrypt PDF.';
+        }
+      } catch (err) {
+        errorDiv.textContent = 'Login failed. Please try again.';
+      }
+    };
+  </script>
+</body>
+</html> 

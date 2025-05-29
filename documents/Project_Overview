@@ -1,0 +1,178 @@
+Absolutely! Here's a step-by-step, senior-level overview plan for your Secure Document Delivery System, based on the PRD and best practices for such a product.
+
+---
+
+## 1. **Project Outline**
+
+### **Goal**
+A secure, multi-tenant web platform for organizations to share sensitive documents, ensuring only authorized users can decrypt and access files, with full auditability and zero-knowledge guarantees.
+
+### **Core Technologies**
+- **Frontend:** Next.js (React)
+- **Backend:** Next.js API Routes, Node.js crypto
+- **Database & Auth:** Supabase (PostgreSQL, Auth, Storage)
+- **Encryption:** Web Crypto API (client), Node.js crypto (server)
+
+---
+
+## 2. **Users & Roles**
+
+### **User Types**
+1. **Org Admin**
+   - Manages users and documents within their organization.
+   - Assigns document access.
+   - Views audit logs.
+
+2. **Org Member/User**
+   - Receives access to documents.
+   - Can view/decrypt only their assigned documents.
+
+3. **Super Admin (optional)**
+   - Platform-level admin for support, not scoped to org data.
+
+---
+
+## 3. **Data Model & Key Tables**
+
+- **organisations:** Org info.
+- **users:** User info, linked to org.
+- **public_keys:** Each user's public key(s).
+- **documents:** Encrypted files, metadata, AES password (encrypted).
+- **document_access:** Per-user access, stores AES password encrypted with user's public key.
+- **access_logs:** Audit trail for every document access attempt.
+
+---
+
+## 4. **Features & Workflow**
+
+### **A. User Registration & Key Management**
+- User signs up (email/password, SSO, etc.).
+- On first login, browser generates RSA key pair (Web Crypto API).
+- Public key is sent to backend and stored (`public_keys`).
+- Private key is kept in browser (memory/IndexedDB), never sent to server.
+
+### **B. Document Upload (Org Admin)**
+- Admin uploads a document.
+- Server generates a random AES key.
+- Document is encrypted with AES-GCM (server-side).
+- Encrypted blob and AES key are stored in `documents`.
+- Optionally, a self-decrypting HTML template is generated for browser-based decryption.
+
+### **C. Assigning Document Access**
+- Admin selects users to grant access.
+- For each user:
+  - Server fetches user's public key.
+  - AES key is encrypted with user's public key (RSA-OAEP).
+  - Encrypted AES key is stored in `document_access` for that user/document.
+
+### **D. Document Viewing (User)**
+- User requests to view a document.
+- Server checks `document_access` for user/document.
+- Returns:
+  - Encrypted document blob.
+  - Encrypted AES key (specific to user).
+- Browser uses private key to decrypt AES key.
+- Browser decrypts document in-memory and displays it.
+
+### **E. Access Logging**
+- Every access attempt (success/failure) is logged in `access_logs` with:
+  - User, document, timestamp, IP, user agent, outcome, reason.
+
+### **F. Access Control & RLS**
+- Row-Level Security (RLS) ensures users/orgs can only access their own data.
+- Policies restrict access to:
+  - Only users in the same org.
+  - Only users with explicit access to a document.
+
+### **G. Secure PDF Viewer & Delivery**
+- Users receive a secure HTML viewer instead of a raw PDF.
+- Viewer authenticates via Supabase, fetches a watermarked PDF from the backend.
+- Download, print, and screenshot prevention enforced in-browser.
+- All access is logged.
+
+### **H. Secure Viewer Flow**
+- User → Browser: Open HTML viewer, log in
+- Browser → Server: Authenticated request for watermarked PDF
+- Server: Decrypts, watermarks, returns PDF
+- Browser: Renders PDF with download/print prevention
+
+---
+
+## 5. **Data Flow Diagram (Step-by-Step)**
+
+### **1. Registration & Key Setup**
+- User → Browser: Generate RSA key pair
+- Browser → Server: POST public key
+- Server: Store in `public_keys`
+
+### **2. Document Upload**
+- Admin → Server: Upload file
+- Server: Encrypt file (AES), store blob + AES key in `documents`
+
+### **3. Assign Access**
+- Admin → Server: Assign user(s) to document
+- Server: For each user, encrypt AES key with their public key, store in `document_access`
+
+### **4. Document View**
+- User → Server: Request document
+- Server: Return encrypted blob + user's encrypted AES key
+- Browser: Decrypt AES key (private key), decrypt file, display
+
+### **5. Logging**
+- Server: Log every access attempt in `access_logs`
+
+### **6. Secure Viewer Flow**
+- User → Browser: Open HTML viewer, log in
+- Browser → Server: Authenticated request for watermarked PDF
+- Server: Decrypts, watermarks, returns PDF
+- Browser: Renders PDF with download/print prevention
+
+---
+
+## 6. **Security Considerations**
+
+- **Zero-knowledge:** Server never sees private keys or decrypted files.
+- **Per-user encryption:** Each user's access is cryptographically isolated.
+- **RLS:** Prevents cross-org or cross-user data leaks.
+- **Audit logs:** Full traceability for compliance.
+- **Server-side watermarking and access control** for all PDF views.
+- **Viewer download/print prevention** for strong data loss protection.
+
+---
+
+## 7. **Optional/Advanced Features**
+
+- **Document expiry & view limits**
+- **Revokable keys (key rotation)**
+- **Shared links with access control**
+- **Geo-restriction, kill-switch**
+- **Watermarking, download protection** (now implemented)
+
+---
+
+## 8. **Summary Table**
+
+| Feature                | Org Admin | Org User | Super Admin |
+|------------------------|-----------|----------|-------------|
+| Upload Document        | ✅        | ❌       | ❌          |
+| Assign Access          | ✅        | ❌       | ❌          |
+| View Document          | ✅        | ✅       | ❌          |
+| View Audit Logs        | ✅        | ❌       | ❌          |
+| Manage Users           | ✅        | ❌       | ❌          |
+| Platform Management    | ❌        | ❌       | ✅          |
+
+---
+
+## 9. **Next Steps**
+
+1. **Set up Supabase schema & RLS**
+2. **Implement key registration flow**
+3. **Build document upload & encryption**
+4. **Develop access assignment logic**
+5. **Create document viewing & decryption UI**
+6. **Integrate audit logging**
+7. **Test RLS and security end-to-end**
+
+---
+
+Let me know if you want a more detailed workflow for any specific feature, or a visual diagram!
