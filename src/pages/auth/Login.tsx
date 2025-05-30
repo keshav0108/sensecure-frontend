@@ -44,10 +44,10 @@ const LoginPage = () => {
 
     try {
       const result = await withErrorHandling(authHelpers.verifyOtp(email, otpToken));
-      if (result.session) {
-        // Store session manually (e.g., JWT) and update context
-        localStorage.setItem('access_token', result.session.access_token);
-        localStorage.setItem('refresh_token', result.session.refresh_token);
+      if (result.accessToken && result.user) {
+        // Store accessToken and user in localStorage
+        localStorage.setItem('access_token', result.accessToken);
+        localStorage.setItem('user', JSON.stringify(result.user));
 
         // Update AuthContext if applicable
         setUser({ email }); // Optionally enrich with profile data
@@ -55,7 +55,7 @@ const LoginPage = () => {
         // Navigate to dashboard
         navigate('/dashboard');
       } else {
-        throw new Error('Login failed, no session returned');
+        throw new Error('Login failed, invalid response');
       }
     } catch (e) {
       setError((e instanceof Error ? e.message : String(e)) || 'Unexpected error');

@@ -8,6 +8,7 @@ import './globals.css';
 // Pages
 import LoginPage from './pages/auth/Login';
 import DashboardPage from './pages/Dashboard';
+import PdfViewer from './pages/documents/PdfViewer';
 // Add your other page imports...
 
 const publicPaths = ['/Login'];
@@ -21,6 +22,7 @@ function AppRoutes() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
+           <Route path="/documents/view/:documentId" element={<PdfViewer />} />
         {/* Add other routes here */}
       </Routes>
     </>

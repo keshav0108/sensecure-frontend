@@ -82,7 +82,7 @@ export const authHelpers = {
     return { success: true, ...data };
   },
 
-  verifyOtp: async (email: string, otp: string): Promise<OtpVerifyResponse> => {
+  verifyOtp: async (email: string, otp: string): Promise<{ accessToken: string; user: any }> => {
     console.log('Verifying OTP for email:', email); // Debug log
     console.log('Using endpoint:', AUTH_PATHS.VERIFY_OTP); // Debug log
     
@@ -98,13 +98,13 @@ export const authHelpers = {
     }
 
     const data = await response.json();
-    if (!data.session || !data.session.access_token || !data.session.refresh_token) {
+    if (!data.accessToken || !data.user) {
       throw new Error('Invalid response from server');
     }
 
     return {
-      token: data.session.access_token,
-      session: data.session
+      accessToken: data.accessToken,
+      user: data.user
     };
   },
 };

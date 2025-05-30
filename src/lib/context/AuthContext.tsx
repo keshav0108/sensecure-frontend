@@ -176,12 +176,17 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const checkInitialSession = useCallback(() => {
     const storedAccessToken = localStorage.getItem('access_token');
-    const storedRefreshToken = localStorage.getItem('refresh_token');
-    if (storedAccessToken && storedRefreshToken) {
+    const storedUser = localStorage.getItem('user');
+    if (storedAccessToken) {
+      let parsedUser = null;
+      try {
+        parsedUser = storedUser ? JSON.parse(storedUser) : null;
+      } catch {
+        parsedUser = null;
+      }
       const mockSession = {
         access_token: storedAccessToken,
-        refresh_token: storedRefreshToken,
-        user: { email: 'example@example.com' }, // Replace with actual user parsing logic if needed
+        user: parsedUser,
       };
       return mockSession;
     }
