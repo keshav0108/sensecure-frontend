@@ -1,18 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/router';
+import { useNavigate } from 'react-router-dom';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "../src/components/ui/dialog";
-import { Button } from "../src/components/ui/button";
-import { Input } from "../src/components/ui/input";
-import { Label } from "../src/components/ui/label";
+} from '../src/components/ui/dialog';
+import { Button } from '../src/components/ui/button';
+import { Input } from '../src/components/ui/input';
+import { Label } from '../src/components/ui/label';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '../src/lib/context/AuthContext';
-import { createSupabaseBrowserClient } from '../lib/supabase/client';
 
 interface OnboardingModalProps {
   isOpen: boolean;
@@ -25,9 +24,8 @@ export function OnboardingModal({ isOpen, onComplete, onClose }: OnboardingModal
   const [orgName, setOrgName] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const router = useRouter();
+  const navigate = useNavigate();
   const { session } = useAuth();
-  const supabase = createSupabaseBrowserClient();
 
   useEffect(() => {
     if (isOpen) {
@@ -55,11 +53,8 @@ export function OnboardingModal({ isOpen, onComplete, onClose }: OnboardingModal
         headers: {
           'Content-Type': 'application/json',
         },
-        credentials: 'include', // Important: include cookies
-        body: JSON.stringify({
-          name,
-          orgName,
-        }),
+        credentials: 'include', // keep cookies if needed
+        body: JSON.stringify({ name, orgName }),
       });
 
       if (!response.ok) {
@@ -67,22 +62,12 @@ export function OnboardingModal({ isOpen, onComplete, onClose }: OnboardingModal
         throw new Error(data.error || 'Failed to complete onboarding');
       }
 
-      const { session: newSession } = await response.json();
+      // Optional: parse response and update client state if needed
+      await response.json();
 
-      // Update the session in the Supabase client
-      if (newSession) {
-        await supabase.auth.setSession({
-          access_token: newSession.access_token,
-          refresh_token: newSession.refresh_token
-        });
-      }
-
-      // Call onComplete to update the parent's state
       console.log('[OnboardingModal] Onboarding complete, calling onComplete');
       onComplete();
-      
-      // Navigate to dashboard
-      await router.push('/dashboard');
+      navigate('/dashboard');
     } catch (err) {
       console.error('Onboarding error:', err);
       setError(err instanceof Error ? err.message : 'An unexpected error occurred');
@@ -155,4 +140,4 @@ export function OnboardingModal({ isOpen, onComplete, onClose }: OnboardingModal
       </DialogContent>
     </Dialog>
   );
-} 
+}

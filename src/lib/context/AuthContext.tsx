@@ -136,99 +136,94 @@
 import React, {
   createContext,
   useContext,
-  useState,
   useEffect,
-  useCallback,
+  useState,
   useRef,
-  ReactNode,
+  useCallback,
 } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-
-// Define types
-export interface User {
-  id: string;
-  name: string;
-  email: string;
-}
+import { useLocation, useNavigate } from 'react-router-dom';
 
 export interface AuthContextType {
-  user: User | null;
+  user: any | null;
+  session: any | null;
   isLoading: boolean;
-  login: (user: User) => void;
-  logout: () => void;
 }
 
-// Initial context
 const AuthContext = createContext<AuthContextType>({
   user: null,
+  session: null,
   isLoading: true,
-  login: () => {},
-  logout: () => {},
 });
 
-// Simulate loading from localStorage (mock auth)
-const getStoredUser = (): User | null => {
-  try {
-    const stored = localStorage.getItem('user');
-    return stored ? JSON.parse(stored) : null;
-  } catch {
-    return null;
-  }
-};
-
-export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
+export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
+  const [user, setUser] = useState<any | null>(null);
+  const [session, setSession] = useState<any | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const initialSessionChecked = useRef(false);
 
   const navigate = useNavigate();
   const location = useLocation();
+  const initialSessionChecked = useRef(false);
 
   const safeNavigate = useCallback(
-    (path: string) => {
+    async (path: string) => {
       if (location.pathname !== path) {
+        console.log(`Navigating to ${path}`);
         navigate(path, { replace: true });
       }
     },
     [location.pathname, navigate]
   );
 
-  const login = (newUser: User) => {
-    localStorage.setItem('user', JSON.stringify(newUser));
-    setUser(newUser);
-    safeNavigate('/dashboard');
-  };
-
-  const logout = () => {
-    localStorage.removeItem('user');
-    setUser(null);
-    safeNavigate('/login');
-  };
+  const checkInitialSession = useCallback(() => {
+    const storedAccessToken = localStorage.getItem('access_token');
+    const storedRefreshToken = localStorage.getItem('refresh_token');
+    if (storedAccessToken && storedRefreshToken) {
+      const mockSession = {
+        access_token: storedAccessToken,
+        refresh_token: storedRefreshToken,
+        user: { email: 'example@example.com' }, // Replace with actual user parsing logic if needed
+      };
+      return mockSession;
+    }
+    return null;
+  }, []);
 
   useEffect(() => {
-    if (!initialSessionChecked.current) {
-      const storedUser = getStoredUser();
-      setUser(storedUser);
-      setIsLoading(false);
+    const initSession = async () => {
+      const currentSession = checkInitialSession();
+      if (!initialSessionChecked.current) {
+        initialSessionChecked.current = true;
 
-      if (!storedUser && location.pathname !== '/login') {
-        safeNavigate('/login');
-      } else if (storedUser && location.pathname === '/login') {
-        safeNavigate('/dashboard');
+        setSession(currentSession);
+        setUser(currentSession?.user ?? null);
+        setIsLoading(false);
+
+        if (!currentSession && location.pathname !== '/login') {
+          console.log('No session, redirecting to login');
+          await safeNavigate('/login');
+        } else if (currentSession && location.pathname === '/login') {
+          console.log('Session found, redirecting to dashboard');
+          await safeNavigate('/dashboard');
+        }
       }
+    };
 
-      initialSessionChecked.current = true;
-    }
-  }, [location.pathname, safeNavigate]);
+    initSession();
+  }, [checkInitialSession, location.pathname, safeNavigate]);
 
-  const value: AuthContextType = {
+  // You can later extend this to listen to custom auth events if needed
+
+  const value = {
     user,
+    session,
     isLoading,
-    login,
-    logout,
   };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  );
 };
 
 export const useAuth = () => {

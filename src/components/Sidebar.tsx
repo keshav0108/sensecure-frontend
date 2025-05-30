@@ -1,9 +1,10 @@
 import React from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { useIsAdmin } from './useIsAdmin'
-import { Separator } from '../src/components/ui/separator'
+// import { useIsAdmin } from 'components/useIsAdmin'
+import { useIsAdmin } from '../components/ui/useIsAdmin'
+import { Separator } from '../components/ui/separator'
 import { FileText, Upload, Users } from 'lucide-react'
-import { Button } from '../src/components/ui/button'
+import { Button } from '../components/ui/button'
 
 interface SidebarLink {
   label: string
