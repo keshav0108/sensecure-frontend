@@ -16,7 +16,7 @@ export interface SupabaseSession {
 }
 
 export interface OtpVerifyResponse {
-  token: string;
+  accessToken: string;
   session: SupabaseSession;
 }
 
@@ -81,14 +81,14 @@ export const authHelpers = {
     return { success: true, ...data };
   },
 
-  verifyOtp: async (email: string, token: string): Promise<OtpVerifyResponse> => {
+  verifyOtp: async (email: string, accessToken: string): Promise<OtpVerifyResponse> => {
     console.log('Verifying OTP for email:', email); // Debug log
     console.log('Using endpoint:', AUTH_PATHS.VERIFY_OTP); // Debug log
     
     const response = await fetch(getFullUrl(AUTH_PATHS.VERIFY_OTP), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, token }),
+      body: JSON.stringify({ email, accessToken }),
     });
 
     if (!response.ok) {

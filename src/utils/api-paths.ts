@@ -5,8 +5,8 @@
 
 // Authentication related endpoints
 export const AUTH_PATHS = {
-  REQUEST_OTP: '/api/auth/request-otp',
-  VERIFY_OTP: '/api/auth/verify-otp',
+  REQUEST_OTP: '/auth/otp/request',
+  VERIFY_OTP: '/auth/otp/verify',
 } as const;
 
 // User related endpoints
@@ -47,7 +47,7 @@ export const ADMIN_PATHS = {
 } as const;
 
 // Helper function to get base URL
-export const getBaseUrl = () => process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
+export const getBaseUrl = () => process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3001';
 
 // Helper function to get full URL for any API endpoint
 export const getFullUrl = (path: string) => `${getBaseUrl()}${path}`;

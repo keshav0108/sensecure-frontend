@@ -9,7 +9,7 @@ const LoginPage = () => {
   const { isLoading: authLoading } = useAuth();
 
   const [email, setEmail] = useState('');
-  const [otpToken, setOtpToken] = useState('');
+  const [otp, setOtp] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [formLoading, setFormLoading] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
@@ -43,7 +43,7 @@ const LoginPage = () => {
     setFormLoading(true);
 
     try {
-      const result = await withErrorHandling(authHelpers.verifyOtp(email, otpToken));
+      const result = await withErrorHandling(authHelpers.verifyOtp(email, otp));
       if (result.session) {
         // Store session manually (e.g., JWT) and update context
         localStorage.setItem('access_token', result.session.access_token);
@@ -114,8 +114,8 @@ const LoginPage = () => {
             <input
               type="text"
               id="otp"
-              value={otpToken}
-              onChange={(e) => setOtpToken(e.target.value)}
+              value={otp}
+              onChange={(e) => setOtp(e.target.value)}
               required
               maxLength={6}
               placeholder="6-digit code"
@@ -135,7 +135,7 @@ const LoginPage = () => {
               type="button"
               onClick={() => {
                 setOtpSent(false);
-                setOtpToken('');
+                setOtp('');
                 setError(null);
               }}
               className="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded"
@@ -154,3 +154,4 @@ const LoginPage = () => {
 };
 
 export default LoginPage;
+  
