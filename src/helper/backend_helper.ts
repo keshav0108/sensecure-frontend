@@ -60,6 +60,7 @@ export interface DocumentAccessEntry {
   expires_at?: string;
 }
 
+
 // Authentication helpers
 export const authHelpers = {
   requestOtp: async (email: string): Promise<{ success: boolean }> => {
