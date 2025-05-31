@@ -141,7 +141,7 @@ import React, {
   useRef,
   useCallback,
 } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, NavigateOptions } from 'react-router-dom';
 
 export interface AuthContextType {
   user: any | null;
@@ -165,10 +165,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const initialSessionChecked = useRef(false);
 
   const safeNavigate = useCallback(
-    async (path: string) => {
-      if (location.pathname !== path) {
-        console.log(`Navigating to ${path}`);
-        navigate(path, { replace: true });
+    async (path: string, options?: NavigateOptions) => {
+      if (location.pathname !== path || options?.state) {
+        console.log(`Navigating to ${path} with options:`, options);
+        navigate(path, { replace: true, ...options });
       }
     },
     [location.pathname, navigate]
@@ -204,17 +204,23 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         setIsLoading(false);
 
         if (!currentSession && location.pathname !== '/login') {
-          console.log('No session, redirecting to login');
-          await safeNavigate('/login');
+          console.log('No session, redirecting to login with from state');
+          await safeNavigate('/login', { state: { from: location } });
         } else if (currentSession && location.pathname === '/login') {
-          console.log('Session found, redirecting to dashboard');
-          await safeNavigate('/dashboard');
+          const fromPath = location.state?.from?.pathname;
+          if (fromPath && fromPath !== '/login') {
+            console.log(`Session found on login page, redirecting to original destination: ${fromPath}`);
+            await safeNavigate(fromPath);
+          } else {
+            console.log('Session found on login page, redirecting to dashboard');
+            await safeNavigate('/dashboard');
+          }
         }
       }
     };
 
     initSession();
-  }, [checkInitialSession, location.pathname, safeNavigate]);
+  }, [checkInitialSession, location, safeNavigate]);
 
   // You can later extend this to listen to custom auth events if needed
 

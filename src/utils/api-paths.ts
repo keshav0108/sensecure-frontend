@@ -25,14 +25,15 @@ export const DOCUMENT_PATHS = {
   ENCRYPT: '/api/encrypt',
   
   // Dynamic paths that require document ID
-  VIEW: (documentId: string) => `/api/documents/${documentId}/view`,
-  ACCESS_LOG: (documentId: string) => `/api/documents/${documentId}/access-log`,
-  ACCESS_LIST: (documentId: string) => `/api/documents/${documentId}/access-list`,
-  ASSIGN: (documentId: string) => `/api/documents/${documentId}/assign`,
-  UNASSIGN: (documentId: string) => `/api/documents/${documentId}/unassign`,
-  STORE_BLOB: (documentId: string) => `/api/documents/${documentId}/store-blob`,
-  DOWNLOAD_WATERMARKED: (documentId: string) => `/api/documents/${documentId}/download-watermarked-decrypted`,
-  SET_EXPIRATION: (documentId: string) => `/api/documents/${documentId}/expiration`,
+  VIEW: (documentId: string) => `/v1/docs/${documentId}/view`,
+  ACCESS_LOG: (documentId: string) => `/v1/docs/${documentId}/access-log`,
+  ACCESS_LIST: (documentId: string) => `/v1/docs/${documentId}/access-list`,
+  ASSIGN: (documentId: string) => `/v1/docs/${documentId}/assign`,
+  UNASSIGN: (documentId: string) => `/v1/docs/${documentId}/unassign`,
+  STORE_BLOB: (documentId: string) => `/v1/docs/${documentId}/store-blob`,
+  DOWNLOAD_WATERMARKED: (documentId: string) => `/v1/docs/${documentId}/download-watermarked-decrypted`,
+  SET_EXPIRATION: (documentId: string) => `/v1/docs/${documentId}/expiration`,
+  VIEW_WATERMARKED: (documentId: string) => `/v1/docs/${documentId}/view-watermarked-pdf`,
 } as const;
 
 // File conversion related endpoints
@@ -47,7 +48,7 @@ export const ADMIN_PATHS = {
 } as const;
 
 // Helper function to get base URL
-export const getBaseUrl = () => process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3001';
+export const getBaseUrl = () =>  'http://localhost:3001';
 
 // Helper function to get full URL for any API endpoint
 export const getFullUrl = (path: string) => `${getBaseUrl()}${path}`;

@@ -1,11 +1,12 @@
 import React, { useState, FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../lib/context/AuthContext';
 import { authHelpers, withErrorHandling } from '../../helper/backend_helper';
 
 
 const LoginPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { isLoading: authLoading } = useAuth();
 
   const [email, setEmail] = useState('');
@@ -52,8 +53,9 @@ const LoginPage = () => {
         // Update AuthContext if applicable
         setUser({ email }); // Optionally enrich with profile data
 
-        // Navigate to dashboard
-        navigate('/dashboard');
+        // Redirect to previous page if available, else dashboard
+        const from = location.state && location.state.from && location.state.from.pathname ? location.state.from.pathname : '/dashboard';
+        navigate(from, { replace: true });
       } else {
         throw new Error('Login failed, invalid response');
       }

@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { GlobalWorkerOptions, getDocument } from 'pdfjs-dist';
 // import 'pdfjs-dist/web/pdf_viewer.css';
 import { authHelpers, withErrorHandling } from '../../helper/backend_helper';
+import { DOCUMENT_PATHS, getFullUrl } from '../../utils/api-paths';
 
 // Set workerSrc for pdfjs (use the version you have installed)
 GlobalWorkerOptions.workerSrc = '//cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -75,7 +76,8 @@ const PdfViewer: React.FC = () => {
       setLoading(true);
       setError(null);
       try {
-        const response = await fetch(`/api/documents/${documentId}/view-watermarked-pdf`, {
+        const url = getFullUrl(DOCUMENT_PATHS.VIEW_WATERMARKED(documentId));
+        const response = await fetch(url, {
           headers: { Authorization: `Bearer ${accessToken}` },
         });
         if (response.status === 401) {
@@ -92,13 +94,31 @@ const PdfViewer: React.FC = () => {
           return;
         }
         const pdfArrayBuffer = await response.arrayBuffer();
-        const loadedPdf = await getDocument({ data: pdfArrayBuffer }).promise;
-        setPdf(loadedPdf);
-        setNumPages(loadedPdf.numPages);
-        setPageNum(1);
-        setLoading(false);
+        // Defensive: log first few bytes (avoid iteration error)
+        const uint8 = new Uint8Array(pdfArrayBuffer);
+        const firstBytes = Array.from(uint8.slice(0, 8));
+        console.log('PDF ArrayBuffer first bytes:', firstBytes);
+        // Defensive: check for %PDF header
+        const asString = String.fromCharCode.apply(null, Array.from(uint8.slice(0, 4)));
+        if (asString !== '%PDF') {
+          setError('The file fetched is not a valid PDF.');
+          setLoading(false);
+          return;
+        }
+        try {
+          const loadedPdf = await getDocument({ data: pdfArrayBuffer }).promise;
+          setPdf(loadedPdf);
+          setNumPages(loadedPdf.numPages);
+          setPageNum(1);
+          setLoading(false);
+        } catch (pdfjsErr) {
+          console.error('PDF.js failed to load PDF:', pdfjsErr);
+          setError('PDF.js failed to load PDF. See console for details.');
+          setLoading(false);
+        }
       } catch (err) {
-        setError('Failed to load PDF.');
+        console.error('Failed to fetch or process PDF:', err);
+        setError('Failed to load PDF. See console for details.');
         setLoading(false);
       }
     };
@@ -108,31 +128,64 @@ const PdfViewer: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [documentId, isAuthenticated]);
 
+  const renderTaskRef = useRef<any>(null);
   // Render current page
   useEffect(() => {
     const renderPage = async () => {
       if (!pdf || !canvasRef.current) return;
       setLoading(true);
       try {
+        if (pageNum < 1 || pageNum > numPages) {
+          setError('Page number out of bounds.');
+          setLoading(false);
+          return;
+        }
         const page = await pdf.getPage(pageNum);
-        const viewport = page.getViewport({ scale: 1.5 });
+        const viewport = page.getViewport({ scale: 1.5, rotation: page.rotate });
         const canvas = canvasRef.current;
+        if (!canvas) {
+          setError('Canvas not available for rendering.');
+          setLoading(false);
+          return;
+        }
         const context = canvas.getContext('2d');
+        if (!context) {
+          setError('Could not get 2D context from canvas.');
+          setLoading(false);
+          return;
+        }
         canvas.height = viewport.height;
         canvas.width = viewport.width;
         const renderContext = {
           canvasContext: context,
           viewport,
         };
-        await page.render(renderContext).promise;
+        // Cancel previous render task if any
+        if (renderTaskRef.current) {
+          renderTaskRef.current.cancel();
+        }
+        const renderTask = page.render(renderContext);
+        renderTaskRef.current = renderTask;
+        await renderTask.promise;
         setLoading(false);
-      } catch {
-        setError('Failed to render PDF page.');
+      } catch (renderErr) {
+        if (renderErr && (renderErr as any).name === 'RenderingCancelledException') {
+          // Ignore cancelled renders
+          return;
+        }
+        console.error('Failed to render PDF page:', renderErr);
+        setError('Failed to render PDF page. See console for details.');
         setLoading(false);
       }
     };
-    if (pdf) renderPage();
-  }, [pdf, pageNum]);
+    if (pdf && canvasRef.current) renderPage();
+    // Cleanup: cancel render if effect re-runs
+    return () => {
+      if (renderTaskRef.current) {
+        renderTaskRef.current.cancel();
+      }
+    };
+  }, [pdf, pageNum, numPages]);
 
   // OTP resend logic
   const canResendOTP = !otpRequestTime || (Date.now() - otpRequestTime) > 60000;
@@ -272,22 +325,33 @@ const PdfViewer: React.FC = () => {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100">
       <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-2xl relative">
+        {/* Logo at the top */}
+        <div className="flex justify-center items-center mb-6">
+          <img
+            src="/Sensecure_Horizontal Logo_SVG.svg"
+            alt="Sensecure Logo"
+            className="h-16 w-auto"
+          />
+        </div>
         <h2 className="text-2xl font-bold mb-4 text-center text-indigo-600">Secure PDF Document</h2>
-        {loading && (
-          <div className="flex flex-col items-center justify-center my-8">
-            <span className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mb-4"></span>
-            <span className="text-indigo-600">Loading PDF...</span>
-          </div>
-        )}
-        {error && (
-          <div className="bg-red-100 text-red-700 p-3 rounded mb-4 text-center">{error}</div>
-        )}
-        {!loading && !error && (
-          <div className="flex flex-col items-center">
-            <div style={{ position: 'relative', width: '100%' }}>
-              <canvas ref={canvasRef} id="pdf-canvas" className="w-full border rounded" />
-              <div id="pdf-overlay" style={overlayStyle}></div>
+        <div style={{ position: 'relative', width: '100%' }}>
+          <canvas ref={canvasRef} id="pdf-canvas" className="w-full border rounded" />
+          <div id="pdf-overlay" style={overlayStyle}></div>
+          {loading && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-white bg-opacity-80 z-10">
+              <span className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mb-4"></span>
+              <span className="text-indigo-600">Loading PDF...</span>
             </div>
+          )}
+          {error && (
+            <div className="absolute inset-0 flex items-center justify-center bg-white bg-opacity-80 z-10">
+              <div className="bg-red-100 text-red-700 p-3 rounded text-center">{error}</div>
+            </div>
+          )}
+        </div>
+        {/* Navigation and watermark info only if PDF is loaded and no error */}
+        {!loading && !error && pdf && (
+          <>
             <div className="flex items-center justify-center gap-4 mt-4">
               <button
                 onClick={() => setPageNum((p) => Math.max(1, p - 1))}
@@ -314,7 +378,7 @@ const PdfViewer: React.FC = () => {
                 ? `This document is watermarked for: ${user.email || user.id}`
                 : 'This document is watermarked for your account.'}
             </div>
-          </div>
+          </>
         )}
       </div>
     </div>
