@@ -48,7 +48,7 @@ export const ADMIN_PATHS = {
 } as const;
 
 // Helper function to get base URL
-export const getBaseUrl = () =>  'http://localhost:3001';
+export const getBaseUrl = () =>  'https://sensecuredocs.senpiper.com/api';
 
 // Helper function to get full URL for any API endpoint
 export const getFullUrl = (path: string) => `${getBaseUrl()}${path}`;
