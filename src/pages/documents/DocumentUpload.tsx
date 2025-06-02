@@ -1,64 +1,103 @@
-import React, { useState } from 'react';
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import Layout from '../../components/Layout';
+import DocumentUploader from '../../components/DocumentUploader';
 import CardWrapper from '../../components/CardWrapper';
+import { ChevronLeft, AlertCircle } from 'lucide-react';
+import { useUser } from '../../lib/context/UserContext';
 
 const DocumentUpload = () => {
   const navigate = useNavigate();
-  const [file, setFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const { user, isLoading } = useUser();
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setFile(e.target.files[0]);
+  useEffect(() => {
+    if (!isLoading && !user) {
+      navigate('/login');
     }
-  };
+  }, [user, isLoading, navigate]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!file) return;
+  if (isLoading || !user) {
+    return <p className="text-center p-4">Loading or redirecting...</p>;
+  }
 
-    setUploading(true);
-    try {
-      // TODO: Implement file upload logic
-      console.log('Uploading file:', file.name);
-      navigate('/my-docs');
-    } catch (error) {
-      console.error('Upload failed:', error);
-    } finally {
-      setUploading(false);
-    }
+  const handleDocumentUploaded = (data: { id: string }) => {
+    console.log('Document uploaded on page:', data);
+    alert('Document uploaded successfully! ID: ' + data.id);
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <Layout>
       <CardWrapper>
-        <h1 className="text-2xl font-bold mb-6">Upload Document</h1>
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div>
-            <label className="block text-sm font-medium text-gray-700">
-              Choose a file
-            </label>
-            <div className="mt-1">
-              <input
-                type="file"
-                onChange={handleFileChange}
-                className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
-              />
-            </div>
-          </div>
-          <div>
-            <button
-              type="submit"
-              disabled={!file || uploading}
-              className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:bg-gray-300 disabled:cursor-not-allowed"
+        <div className="w-full p-[10px] flex justify-between items-center">
+          <div className="flex items-center gap-2">
+            <span
+              onClick={() => navigate(-1)}
+              className="inline-flex items-center cursor-pointer"
             >
-              {uploading ? 'Uploading...' : 'Upload'}
-            </button>
+              <ChevronLeft style={{ color: '#707070' }} className="w-4 h-10" />
+            </span>
+            <h1 className="text-xl font-semibold text-gray-800">Upload New Documents</h1>
           </div>
-        </form>
+        </div>
       </CardWrapper>
-    </div>
+
+      <br />
+
+      <CardWrapper>
+        <div>
+          <header>
+           <div
+              style={{
+                margin: '20px auto',
+                maxWidth: '920px',
+                padding: '12px 16px',
+                background: '#F3FCFD',
+                borderRadius: 5,
+                outline: '0.5px #54A9FF solid',
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '12px',
+                // justifyContent: 'center',
+              }}
+            >
+              {/* Icon */}
+              <AlertCircle className="text-[#3390FF] w-5 h-5 mt-1" />
+
+              {/* Text Content */}
+              <div
+                style={{
+                  color: '#404B69',
+                  fontSize: 14,
+                  fontWeight: 500,
+                  letterSpacing: 0.02,
+                  wordWrap: 'break-word',
+                  display: 'flex',
+                  flexDirection: 'column',
+                }}
+              >
+                Securely upload documents that will be encrypted and stored. You can assign access to other users after upload.
+                <span
+                  style={{
+                    marginTop: 4,
+                    fontSize: 12,
+                    fontStyle: 'italic',
+                    fontWeight: 400,
+                  }}
+                >
+                  Note: Access to this page should be restricted to administrators
+                </span>
+              </div>
+            </div>
+          </header>
+
+          <DocumentUploader
+            onUploadSuccess={handleDocumentUploaded}
+            downloadHtmlAfterUpload={true}
+          />
+        </div>
+      </CardWrapper>
+    </Layout>
   );
 };
 
-export default DocumentUpload; 
+export default DocumentUpload;

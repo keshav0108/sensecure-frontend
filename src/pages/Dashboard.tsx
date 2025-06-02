@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+// import { useNavigate } from 'react-router-dom';  
 import Layout from '../components/Layout';
 import { Link } from 'react-router-dom';
 import {
@@ -23,7 +23,7 @@ interface Document {
 }
 
 const DashboardPage = () => {
-  const navigate = useNavigate();
+  // const navigate = useNavigate();
   const { user, profile, isLoading: userLoading, showOnboarding, setShowOnboarding, refreshProfile } = useUser();
   const [documents, setDocuments] = useState<Document[]>([]);
   const [documentsLoading, setDocumentsLoading] = useState(true);

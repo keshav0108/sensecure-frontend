@@ -2,8 +2,7 @@
 
 import React, { useState, ChangeEvent, FormEvent } from 'react';
 import { PDFDocument, StandardFonts, PageSizes } from 'pdf-lib';
-import { conversionHelpers, documentHelpers, withErrorHandling } from '../src/helper/backend_helper';
-
+import CardWrapper from './CardWrapper';
 interface DocumentUploaderProps {
   onUploadSuccess?: (data: { id: string; [key: string]: unknown }) => void;
   onUploadError?: (error: string) => void;
@@ -297,13 +296,15 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({ onUploadError }) =>
   };
 
   return (
-    <div className="p-6 w-full border-0 rounded-lg shadow-lg max-w-lg mx-auto bg-white">
+    
+    <div>
+    <CardWrapper>
       {/* <h2 className="text-2xl font-bold mb-6 text-gray-800">Upload New Document</h2> */}
       
       {error && <div className="mb-4 p-3 text-red-700 bg-red-100 border border-red-400 rounded-md">Error: {error}</div>}
       {successMessage && <div className="mb-4 p-3 text-green-700 bg-green-100 border border-green-400 rounded-md">{successMessage}</div>}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} >
         <div className='w-full'>
           <label style={{ marginBottom:'12px',justifyContent: 'center', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 16, fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}} htmlFor="documentName" className="block text-sm font-medium text-gray-700 mb-1">
             Document Name
@@ -323,20 +324,20 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({ onUploadError }) =>
 
         <th className='w-full '>
           <tr>
-           <td>
+           {/* <td>
             <label style={{justifyContent: 'center',marginBottom:'12px', textAlign: 'left', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 16  , fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}} >Add user by Email</label>
               <input
                 type="text"
                 id="documentType"
                 value={documentType}
                 onChange={(e) => setDocumentType(e.target.value)}
-                placeholder="Enter document type"
+                placeholder="E-mail"
                 className="border w-[430px] h-[36px] border-gray-300 rounded px-[12px] flex-1 focus:outline-none focus:ring-2 focus:ring-indigo-200" 
                 style={{marginBottom:'12px', minWidth: 180,borderRadius: '4px'  }}
                 required
                 disabled={isLoading}
                   />
-              </td>           
+              </td>            */}
               <td>
               <label style={{justifyContent: 'center',marginBottom:'12px', textAlign: 'left', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 16  , fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}} >Expiration (optional)</label>
               <input
@@ -344,15 +345,31 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({ onUploadError }) =>
                 id="expiresAt"
                 value={expiresAt}
                 onChange={(e) => setExpiresAt(e.target.value)}
-                className="border w-[430px] h-[36px] border-gray-300 rounded px-[12px] py-2 flex-1 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                className="border w-[460px] h-[36px] border-gray-300 rounded px-[12px] flex-1 focus:outline-none focus:ring-2 focus:ring-indigo-200" 
                 disabled={isLoading}
                 style={{marginBottom:'12px', minWidth: 180,borderRadius: '4px'  }}
                />
             </td>
+            <td>
+              <label style={{justifyContent: 'center',marginBottom:'13.5px', textAlign: 'left', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 16  , fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}} htmlFor="documentType" className="block text-sm font-medium text-gray-700 mb-1">
+            Document Type (e.g., PDF, DOCX, JPG)
+          </label>
+          <input
+            type="text"
+            id="documentType"
+            value={documentType}
+            onChange={(e) => setDocumentType(e.target.value)}
+            placeholder="Enter document type"
+            className="border w-[460px] h-[36px] border-gray-300 rounded px-[12px] flex-2 focus:outline-none focus:ring-2 focus:ring-indigo-200" 
+            style={{ minWidth: 200,borderRadius: '4px'  }}
+            required
+            disabled={isLoading}
+          />
+            </td>
           </tr>
         </th>
 
-        <div>
+        {/* <div>
           <label style={{justifyContent: 'center',marginBottom:'12px', textAlign: 'left', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 16  , fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}} htmlFor="documentType" className="block text-sm font-medium text-gray-700 mb-1">
             Document Type (e.g., PDF, DOCX, JPG)
           </label>
@@ -367,9 +384,9 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({ onUploadError }) =>
             required
             disabled={isLoading}
           />
-        </div>
+        </div> */}
 
-        <div>
+        {/* <div>
           <label style={{justifyContent: 'center',marginBottom:'12px', textAlign: 'left', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 16  , fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}} htmlFor="expiresAt" className="block text-sm font-medium text-gray-700 mb-1">
             Document Expiration (Optional) 
           </label>
@@ -382,26 +399,10 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({ onUploadError }) =>
             style={{marginBottom:'12px', width:'930px', height: '100%', paddingLeft: 12, paddingRight: 12, paddingTop: 8, paddingBottom: 8, borderRadius: 4, outlineOffset: '-1px', justifyContent: 'flex-start', alignItems: 'center', gap: 10, display: 'inline-flex'}}
             disabled={isLoading}
           />
-        </div>
-
-        <div>
-          <label style={{justifyContent: 'center',marginBottom:'12px', textAlign: 'left', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 16  , fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}} htmlFor="documentFile" className="block text-sm font-medium text-gray-700 mb-1">
-            Select Document File
-          </label>
-          <input
-            type="file"
-            id="documentFile"
-            onChange={handleFileChange}
-            className="border w-[430px] h-[36px] border-gray-300 rounded px-[12px] flex-1 focus:outline-none focus:ring-2 focus:ring-indigo-200" 
-            style={{marginBottom:'12px',width:'930px', height: '100%', paddingLeft: 12, paddingRight: 12, paddingTop: 8, paddingBottom: 8, borderRadius: 4, outlineOffset: '-1px', justifyContent: 'flex-start', alignItems: 'center', gap: 10, display: 'inline-flex'}}
-            required
-            disabled={isLoading}
-          />
-          {file && <p className="text-xs text-gray-500 mt-1">Selected: {file.name} ({Math.round(file.size / 1024)} KB)</p>}
-        </div>
+        </div> */}
         
         <div>
-          <label style={{justifyContent: 'center',marginBottom:'12px', textAlign: 'left', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 16  , fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}} htmlFor="documentFile" 
+          <label style={{justifyContent: 'center',marginBottom:'11px', textAlign: 'left', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 16  , fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}} htmlFor="documentFile" 
            className="block text-sm font-medium text-gray-700 mb-1">Grant Access to Users (optional)</label>
           <div className="flex flex-col gap-2">
             {accessList.map((entry, idx) => (
@@ -410,14 +411,14 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({ onUploadError }) =>
                   type="email"
                   value={entry.email}
                   disabled
-                  className="border w-[430px] h-[36px] border-gray-300 rounded px-[12px] py-2 flex-1 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                  className="border w-[460px] h-[36px] border-gray-300 rounded px-[12px] py-2 flex-1 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                   style={{marginBottom:'12px', minWidth: 180,borderRadius: '4px'  }}
                 />
                 <input
                   type="datetime-local"
                   value={entry.expiresAt}
                   disabled
-                  className="border w-[430px] h-[36px] border-gray-300 rounded px-[12px] flex-1 focus:outline-none focus:ring-2 focus:ring-indigo-200" 
+                  className="border w-[460px] h-[36px] border-gray-300 rounded px-[12px] flex-1 focus:outline-none focus:ring-2 focus:ring-indigo-200" 
                   style={{marginBottom:'12px', minWidth: 180,borderRadius: '4px'  }}
                 />
                 <button
@@ -434,7 +435,7 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({ onUploadError }) =>
                 value={newAccessEmail}
                 onChange={e => setNewAccessEmail(e.target.value)}
                 placeholder="user@example.com"
-                className="border w-[430px] h-[36px] border-gray-300 rounded px-[12px] flex-1 focus:outline-none focus:ring-2 focus:ring-indigo-200" 
+                className="border w-[440px] h-[36px] border-gray-300 rounded px-[12px] flex-1 focus:outline-none focus:ring-2 focus:ring-indigo-200" 
                   style={{marginBottom:'12px', minWidth: 180,borderRadius: '4px'  }}
                 disabled={isLoading}
               />
@@ -442,12 +443,12 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({ onUploadError }) =>
                 type="datetime-local"
                 value={newAccessExpiresAt}
                 onChange={e => setNewAccessExpiresAt(e.target.value)}
-                className="border w-[430px] h-[36px] border-gray-300 rounded px-[12px] flex-1 focus:outline-none focus:ring-2 focus:ring-indigo-200" 
-                  style={{marginBottom:'12px', marginLeft:'8px', minWidth: 180,borderRadius: '4px'  }}
+                className="border w-[440px] h-[36px] border-gray-300 rounded px-[12px] flex-1 focus:outline-none focus:ring-2 focus:ring-indigo-200" 
+                style={{marginBottom:'12px', marginLeft:'8px', minWidth: 180,borderRadius: '4px'  }}
                 disabled={isLoading}
               />
               <button
-                style={{marginLeft:'4px', height:'25px'}}
+                style={{marginLeft:'3px', height:'25px'}}
                 type="button"
                 onClick={() => {
                   if (!newAccessEmail) {
@@ -459,16 +460,131 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({ onUploadError }) =>
                   setNewAccessExpiresAt('');
                   setAccessListError(null);
                 }}
-                className="text-green-600 hover:text-green-800 text-xs px-2 py-1 border border-green-400 rounded"
+                className="text-green-600 hover:text-green-800 text-xs px-2 border border-green-400 rounded"
                 disabled={isLoading}
               >Add</button>
             </div>
-            {accessListError && <div className="text-xs text-red-500 mt-1">{accessListError}</div>}
-            <div style={{fontSize:12, color:'red'}} className="text-xs text-gray-500 mt-1">You can add multiple users to grant access at upload time. Leave expiration blank for no expiry.</div>
+            {accessListError && <div className="text-xs text-red-500">{accessListError}</div>}
+            <div style={{fontSize:12, color:'red', marginBottom:'12px'}} className="text-xs text-gray-500 ">You can add multiple users to grant access at upload time. Leave expiration blank for no expiry.</div>
           </div>
         </div>
+
+        
+          {/* <div>
+            <label style={{justifyContent: 'center',marginBottom:'12px', textAlign: 'left', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 16  , fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}} htmlFor="documentFile" className="block text-sm font-medium text-gray-700 mb-1">
+              Select Document File
+            </label>
+            <input
+              type="file"
+              id="documentFile"
+              onChange={handleFileChange}
+              className="border w-[430px] h-[36px] border-gray-300 rounded px-[12px] flex-1 focus:outline-none focus:ring-2 focus:ring-indigo-200" 
+              style={{marginBottom:'12px',width:'930px', height: '100%', paddingLeft: 12, paddingRight: 12, paddingTop: 8, paddingBottom: 8, borderRadius: 4, outlineOffset: '-1px', justifyContent: 'flex-start', alignItems: 'center', gap: 10, display: 'inline-flex'}}
+              required
+              disabled={isLoading}
+            />
+            {file && <p className="text-xs text-gray-500 mt-1">Selected: {file.name} ({Math.round(file.size / 1024)} KB)</p>}
+          </div> */}
+
+          <div>
+            <label
+              htmlFor="documentFile"
+              style={{
+                justifyContent: 'center',
+                marginBottom: '12px',
+                textAlign: 'left',
+                display: 'flex',
+                flexDirection: 'column',
+                color: '#404B69',
+                fontSize: 16,
+                fontWeight: '400',
+                letterSpacing: 0.02,
+                wordWrap: 'break-word'
+              }}
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
+              Select Document File
+            </label>
+
+            <div
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                  handleFileChange({ target: { files: e.dataTransfer.files } } as ChangeEvent<HTMLInputElement>);
+                }
+              }}
+              onClick={() => document.getElementById('documentFile')?.click()}
+              style={{
+                border: '2px dashed #A0AEC0',
+                borderRadius: '6px',
+                padding: '24px',
+                textAlign: 'center',
+                cursor: 'pointer',
+                color: '#4A5568',
+                backgroundColor: '#F7FAFC',
+                marginBottom: '12px',
+                width: '930px',
+                height:'250px'
+              }}
+            >
+              {file ? (
+                <p style={{ marginTop:'50px', fontSize:'20px', textAlign:'center', alignContent:'center', alignItems:'center'}}><strong>Selected:</strong> {file.name} ({Math.round(file.size / 1024)} KB)</p>
+              ) : (
+                 <>
+                <img
+                  src="/Group 22997.svg" // 👈 Replace with your actual path in public/
+                  alt="Upload Icon"
+                  style={{ width: '80px', height: '80px', margin:'auto' }}
+                />
+                <p style={{marginTop:'25px'}}>
+                  Drag and drop a file here, or{' '}
+                  <span
+                    style={{
+                      textDecoration: 'none',
+                      borderStyle: 'dashed',
+                      padding: '4px 8px',
+                      borderColor: '#8870C9',
+                      borderWidth: '2px',
+                      borderRadius: '4px',
+                      color: '#8870C9',
+                      fontWeight: '500',
+                    }}
+                  >
+                    Add file
+                  </span>
+                </p>
+              </>
+              )}
+            </div>
+
+            {/* Hidden actual input */}
+            <input
+              type="file"
+              id="documentFile"
+              style={{ display: 'none' }}
+              onChange={handleFileChange}
+              disabled={isLoading}
+            />
+          </div>
+
+        {/* Submit button */}
         <div style={{width:'300px', margin:'auto'}} className="flex rounded-4 justify-center mt-4">
-        <button
+                  <button
+            type="submit"
+            disabled={isLoading || !file}
+            className="h-[36px] rounded-[5px] px-[12px] flex-1 focus:outline-none focus:ring-2 focus:ring-indigo-200 border-0"
+            style={{
+              margin: 'Auto',
+              color: 'white',
+              backgroundColor: file ? '#8870C9' : '#B7B7B7',
+              cursor: file ? 'pointer' : 'not-allowed',
+              transition: 'background-color 0.3s ease',
+            }}
+          >
+            {isLoading ? 'Uploading & Encrypting...' : 'Upload and Encrypt Document'}
+          </button>
+        {/* <button
          style={{border:'none', color:'white',backgroundColor:'#B7B7B7', marginTop:'12px'}}
           type="submit"
           disabled={isLoading || !file}
@@ -476,10 +592,10 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({ onUploadError }) =>
         >
           
           {isLoading ? 'Uploading & Encrypting...' : 'Upload and Encrypt Document'}
-        </button>
+        </button> */}
         </div>
-        
       </form>
+      </CardWrapper>
     </div>
   );
 };

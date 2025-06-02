@@ -1,17 +1,19 @@
 import { useEffect, useState, useRef } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
-import Layout from '../../components/Layout';
-import { useUser } from '../../../components/useUser';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { ArrowLeft, CheckCircle2, XCircle, Loader2, ShieldAlert, Info } from 'lucide-react';
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
-import CardWrapper from '@/components/CardWrapper';
+// import Layout from '../../components/Layout';
+import Layout from '../../../src/components/Layout'
+// import { useUser } from '../../../components/useUser';
+import { useUser } from '../../lib/context/UserContext';
+import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/card';
+import { Button } from '../../components/ui/button';
+import { ArrowLeft, CheckCircle2, XCircle, Loader2, ShieldAlert, Info, FileText } from 'lucide-react';
+// import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '../../components/ui/table';
+import { Alert, AlertDescription, AlertTitle } from '../../components/ui/alert';
+// import { Badge } from '../../components/ui/badge';
+import CardWrapper from '../../components/CardWrapper';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
-import { withErrorHandling, documentHelpers, userHelpers, DocumentAccessEntry, DocumentAccessLog } from '@/helper/backend_helper';
+import { withErrorHandling, documentHelpers, userHelpers, DocumentAccessEntry, DocumentAccessLog } from '../../helper/backend_helper';
 
 interface DocumentManagementDetails {
   id: string;
@@ -45,7 +47,7 @@ const DocumentManagePage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { documentId } = useParams();
-  const { user, loading: userLoading } = useUser();
+  const { user, isLoading: userLoading } = useUser();
 
   const [docDetails, setDocDetails] = useState<DocumentManagementDetails | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(true);
@@ -215,28 +217,45 @@ const DocumentManagePage = () => {
   };
   
   
-  if (userLoading || detailsLoading) {
-    return (
-      <Layout>
-        <div className="max-w-4xl mx-auto px-4 py-8 text-center flex flex-col items-center">
-          <Loader2 className="w-12 h-12 animate-spin text-indigo-500 mb-4" />
-          <p className="text-xl text-gray-600">Loading management console...</p>
-        </div>
-      </Layout>
-    );
-  }
+  // if (userLoading || detailsLoading) {
+  //   return (
+  //     <Layout>
+  //       <div className="max-w-4xl mx-auto px-4 py-8 text-center flex flex-col items-center">
+  //         <Loader2 className="w-12 h-12 animate-spin text-indigo-500 mb-4" />
+  //         <p className="text-xl text-gray-600">Loading management console...</p>
+  //       </div>
+  //     </Layout>
+  //   );
+  // }
 
   return (
     <Layout>
-      <div className="min-h-screen bg-gray-50 py-10">
-        <div className="max-w-4xl mx-auto px-4">
+      
+        <div className="max-w-full mx-auto px-4">
           <CardWrapper>
-            <div style={{width: 20, height: 20, position: 'relative'}} onClick={() => navigate(-1)}>
-              <div style={{width: 16, height: 7.99, left: 13.99, top: 2, position: 'absolute', transform: 'rotate(90deg)', transformOrigin: 'top left', background: '#707070'}} />
+            <div className="w-full flex p-[16px] justify-between items-center">
+                {/* Left-aligned heading */}
+                <div className="flex items-center gap-2">
+                  <FileText className="text-indigo-500 w-6 h-6" />
+                  <h1 className="text-xl font-semibold text-gray-800">Manage Documents</h1>
+                </div>
+                <div style={{color: '#404B69', fontSize: 16, fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}}>Document ID:  <span className="font-mono text-xs bg-gray-100 px-2 py-1 rounded">{docDetails?.id}</span>
+                {detailsError && (
+                  <Alert variant="destructive" className="mb-6">
+                    <ShieldAlert className="h-4 w-4" />
+                    <AlertTitle>Error Loading Document Details</AlertTitle>
+                    <AlertDescription>{detailsError}</AlertDescription>
+                  </Alert>
+                )}
+              </div>
             </div>
+            {/* <div style={{width: 20, height: 20, position: 'relative'}} onClick={() => navigate(-1)}>
+              <div style={{width: 16, height: 7.99, left: 13.99, top: 2, position: 'absolute', transform: 'rotate(90deg)', transformOrigin: 'top left', background: '#707070'}} />
+            </div> */}
+            {/* <FileText className="text-indigo-500 w-6 h-6" />
             <div style={{flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 8, display: 'inline-flex'}}>
               <div style={{justifyContent: 'flex-start', alignItems: 'center', gap: 12, display: 'inline-flex'}}>
-                <div style={{justifyContent: 'center', display: 'flex', flexDirection: 'column', color: '#707070', fontSize: 20, fontWeight: '500', wordWrap: 'break-word'}}>Manage Documents</div>
+                <div style={{justifyContent: 'flex-start', display: 'flex', flexDirection: 'column', color: '#707070', fontSize: 20, fontWeight: '500', wordWrap: 'break-word'}}>Manage Documents</div>
               </div>
               <div style={{color: '#404B69', fontSize: 16, fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}}>Document ID:  <span className="font-mono text-xs bg-gray-100 px-2 py-1 rounded">{docDetails?.id}</span>
                 {detailsError && (
@@ -247,12 +266,15 @@ const DocumentManagePage = () => {
                   </Alert>
                 )}
               </div>
-            </div>
+            </div> */}
           </CardWrapper>
 
+          <br />
+
+           {/*   Access List      */}
           <div className="grid grid-cols-1 gap-8">
             <CardWrapper>
-              <Card className="shadow-lg rounded-lg border-0 w-full ">
+              <Card style={{border:'none'}} className="rounded-lg w-full ">
                 <CardHeader className=" rounded-t-lg py-[8px] flex flex-row items-center gap-2">
                   <div style={{justifyContent: 'center', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 18, fontWeight: '500', wordWrap: 'break-word'}}>Access List</div>
                 </CardHeader>
@@ -363,15 +385,14 @@ const DocumentManagePage = () => {
               </Card>
             </CardWrapper>
 
-            <br />
-
+             {/* Expiration Setting */}
             <CardWrapper>
-              <Card className="shadow-lg rounded-lg border-0 w-full border-gray-200">
-                <CardHeader className="bg-yellow-50 rounded-t-lg flex flex-row items-center gap-2">
-                  <div style={{justifyContent: 'center', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 18, fontWeight: '500', wordWrap: 'break-word'}} className='py-[8px]'>Expiration Settings</div>
+              <Card className="rounded-lg border-0 w-full ">
+                <CardHeader className="rounded-t-lg flex flex-row items-center">
+                  <div style={{justifyContent: 'center', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 18, fontWeight: '500', wordWrap: 'break-word'}}>Expiration Settings</div>
                 </CardHeader>
-                <CardContent className="py-[8px] w-full">
-                  <div style={{ width:'930px', padding:'10px', background: '#F3FCFD', borderRadius: 5, outline: '0.50px #54A9FF solid', outlineOffset: '-0.50px', alignItems: 'center', display: 'inline-flex'}} >
+                <CardContent className=" w-full">
+                  <div style={{ width:'865px', padding:'7px', background: '#F3FCFD', borderRadius: 5, outline: '0.50px #54A9FF solid', outlineOffset: '-0.50px', alignItems: 'center', display: 'inline-flex'}} >
                     <div className='px-[8px]' data-icons_all="Alert Filled" style={{width: 20, height: 20, position: 'relative'}}>
                       <div style={{width: 20, height: 20, left: 0, top: 0, position: 'absolute'}}>
                         <div style={{width: 20, height: 20, left: 0, top: 0, position: 'absolute'}} />
@@ -402,31 +423,29 @@ const DocumentManagePage = () => {
               </Card>
             </CardWrapper>
 
-            <br />
-
+                  {/* IP Restrictions */}
             <CardWrapper>
-              <Card className="shadow-lg rounded-lg border-0 w-full border-gray-200">
-                <CardHeader className="bg-gray-50 rounded-t-lg flex flex-row items-center gap-2">                
-                  <CardTitle style={{justifyContent: 'center', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 18, fontWeight: '500', wordWrap: 'break-word'}} className="text-xl py-[12px]">IP Restrictions</CardTitle>                
+              <Card className="rounded-lg border-0 w-full border-gray-200">
+                <CardHeader className=" rounded-t-lg flex flex-row items-center ">                
+                  <CardTitle style={{justifyContent: 'center', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 18, fontWeight: '500', wordWrap: 'break-word'}} className="text-xl">IP Restrictions</CardTitle>                
                 </CardHeader>
-                <CardContent className="p-6">
+                <CardContent className="px-6">
                   <div style={{justifyContent: 'center', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 16, fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}}>Enter Countries name</div>
                   <div className="text-gray-400 text-center py-6">Feature coming soon.</div>
                 </CardContent>
               </Card>
             </CardWrapper>
 
-            <br />
-
+                  {/* Access Logs */}
             <CardWrapper>
-              <Card className="shadow-lg rounded-lg border-0 w-full border-gray-200">
-                <CardHeader className="bg-gray-50 rounded-t-lg flex flex-row items-center gap-2">
-                  <CardTitle style={{justifyContent: 'center', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 18, fontWeight: '500', wordWrap: 'break-word'}} className="text-xl py-[12px]">Access Logs</CardTitle>
+              <Card className="rounded-lg border-0 w-full border-gray-200">
+                <CardHeader className="rounded-t-lg flex flex-row items-center">
+                  <CardTitle style={{justifyContent: 'center', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 18, fontWeight: '500', wordWrap: 'break-word'}} className="text-xl ">Access Logs</CardTitle>
                 </CardHeader>
-                <CardContent className="pt-[12px]">
+                <CardContent >
                   <div className="overflow-x-auto rounded-lg max-h-80">
                     {logsLoading ? (
-                      <div className="flex items-center justify-center py-8">
+                      <div className="flex items-center justify-center py-2">
                         <Loader2 className="w-8 h-8 animate-spin text-indigo-500 mr-2" />
                         <p className="text-gray-500">Loading access logs...</p>
                       </div>
@@ -489,7 +508,6 @@ const DocumentManagePage = () => {
             </CardWrapper>
           </div>
         </div>
-      </div>
     </Layout>
   );
 };

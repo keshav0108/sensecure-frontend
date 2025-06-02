@@ -44,12 +44,12 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <div className="min-h-screen flex bg-gradient-to-br from-slate-50 via-indigo-50 to-white">
-      <Sidebar />
-      <div style={{ background: '#F6F6F8' }} className="flex-1 flex flex-col min-h-screen">
+          <Sidebar />
+      <div style={{ background: '#F6F6F8', width:'800px' }} className="flex-1 flex flex-col min-h-screen">
         <Card className="rounded-none border-0 shadow-none bg-gradient-to-r from-indigo-600 to-indigo-500 text-white sticky top-0 z-30">
-          <header>
+          {/* <header>
             <nav className="container mx-auto px-6 py-3 flex justify-between items-center">
-              <div>{/* Placeholder for left content if any, or remove if truly empty */}</div>
+              <div></div>
               {user && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -85,7 +85,7 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
                 </DropdownMenu>
               )}
             </nav>
-          </header>
+          </header> */}
         </Card>
         <main className="flex-grow container mx-auto px-6 py-10 text-gray-800">
           <div className="space-y-8 divide-y divide-gray-200">{children}</div>

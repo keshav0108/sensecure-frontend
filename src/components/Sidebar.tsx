@@ -23,16 +23,23 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
   const location = useLocation()
 
   const navLinks = [
+    // { label: 'Dashboard', href: '/dashboard', icon: FileText, section: 'main' }, // Removed Dashboard
     { label: 'My Documents', href: '/my-docs', icon: FileText, section: 'main' },
     { label: 'Shared Docs', href: '/shared-docs', icon: Users, section: 'main' },
     { label: 'Upload Document', href: '/documents/upload', icon: Upload, section: 'main' },
+    // { label: 'Manage', href: '/manage', icon: Upload, section: 'main' },
   ]
 
-  const adminLinks: SidebarLink[] = isAdmin ? [] : []
+  const adminLinks: SidebarLink[] = isAdmin ? [
+        // { label: 'Audit Logs', href: '/admin/logs', icon: ClipboardList, section: 'admin' },
+    // { label: 'Users', href: '/admin/users', icon: Users, section: 'admin' },
+     // Removed Audit Logs and Users from admin navigation
+  ] : []
+     // const accountLinks: SidebarLink[] = [];
 
   return (
     <aside
-      style={{ width: '310px', background: '#F7FAFC' }}
+      style={{ width: '300px', background: '#F7FAFC' }}
       className="flex flex-col w-64 min-h-screen bg-sidebar text-sidebar-foreground px-6 py-8 gap-4 shadow-xl sticky top-0 z-40"
     >
       {/* Logo at the top */}
@@ -43,7 +50,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
           className=" mt-[12px] h-16 w-[250px]"
         />
       </div>
-      <nav style={{ width: '220px', marginTop: '20px' }} className="flex flex-col gap-1 ">
+      <nav style={{ width: '250px', margin:'auto'}} className="flex flex-col gap-5 ">
         {navLinks.map((link) => {
           const isActive =
             location.pathname === link.href ||
@@ -53,11 +60,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
               asChild
               key={link.href}
               variant={isActive ? 'secondary' : 'ghost'}
-              className={`justify-start w-full px-[40px] py-[20px] rounded-lg font-medium text-base gap-3 transition-colors ${
-                isActive
-                  ? 'bg-indigo-100 text-indigo-700'
-                  : 'text-gray-700 hover:bg-indigo-50 hover:text-indigo-700'
-              }`}
+              // className={`justify-start w-full px-[40px] py-[20px] rounded-lg font-medium text-base gap-3 transition-colors ${
+              //   isActive
+              //     ? 'bg-indigo-100 text-indigo-700'
+              //     : 'text-gray-700 hover:bg-indigo-50 hover:text-indigo-700'
+              // }`}
+              className={`justify-start w-full px-[40px] py-[20px] rounded-lg font-medium text-base gap-3 transition-colors ${isActive ? 'bg-indigo-100 text-indigo-700' : 'text-gray-700 hover:bg-indigo-50 hover:text-indigo-700'}`}
+            
             >
               <Link
                 to={link.href}

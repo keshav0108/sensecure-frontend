@@ -12,6 +12,7 @@ import PdfViewer from './pages/documents/PdfViewer';
 import MyDocs from './pages/MyDocs';
 import SharedDocsPage from './pages/SharedDocs';
 import DocumentUpload from './pages/documents/DocumentUpload';
+import DocumentManagePage from './pages/documents/manage';
 // Add your other page imports...
 
 const publicPaths = ['/Login'];
@@ -29,6 +30,8 @@ function AppRoutes() {
            <Route path="/my-docs" element={<MyDocs />} />
            <Route path="/shared-docs" element={<SharedDocsPage />} />
            <Route path="/documents/upload" element={<DocumentUpload />} />
+           <Route path="/manage" element={<DocumentManagePage />} />
+           
         {/* Add other routes here */}
       </Routes>
     </>
