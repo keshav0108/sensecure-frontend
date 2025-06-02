@@ -3,6 +3,7 @@
   import { useDocuments } from '../hooks/useDocuments';
   import { Document } from '../types';
   import CardWrapper from '../components/CardWrapper';
+  // import 
 
   const MyDocs = () => {
     const { getMyDocuments, deleteDocument, loading, error } = useDocuments();
@@ -12,20 +13,20 @@
       fetchDocuments();
     }, []);
 
-const fetchDocuments = async () => {
-  try {
-    const docs = await getMyDocuments();
+  const fetchDocuments = async () => {
+    try {
+      const docs = await getMyDocuments();
 
-    // Normalize docs so they fit your Document type exactly
-    const normalizedDocs: Document[] = docs.map(doc => ({
-  id: doc.id,
-  name: doc.name || 'Unknown name',
-  type: doc.type || 'Unknown type',
-  size: doc.size || 0,
-  created_at: doc.created_at,
-  updated_at: doc.updated_at || doc.created_at, // fallback if missing
-  owner_id: doc.owner_id || 'unknown-owner',   // fallback or fix this
-}));
+      // Normalize docs so they fit your Document type exactly
+      const normalizedDocs: Document[] = docs.map(doc => ({
+    id: doc.id,
+    name: doc.name || 'Unknown name',
+    type: doc.type || 'Unknown type',
+    size: doc.size || 0,
+    created_at: doc.created_at,
+    updated_at: doc.updated_at || doc.created_at, // fallback if missing
+    owner_id: doc.owner_id || 'unknown-owner',   // fallback or fix this
+  }));
 
 
     setDocuments(normalizedDocs);

@@ -9,6 +9,9 @@ import './globals.css';
 import LoginPage from './pages/auth/Login';
 import DashboardPage from './pages/Dashboard';
 import PdfViewer from './pages/documents/PdfViewer';
+import MyDocs from './pages/MyDocs';
+import SharedDocsPage from './pages/SharedDocs';
+import DocumentUpload from './pages/documents/DocumentUpload';
 // Add your other page imports...
 
 const publicPaths = ['/Login'];
@@ -23,6 +26,9 @@ function AppRoutes() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
            <Route path="/documents/view/:documentId" element={<PdfViewer />} />
+           <Route path="/my-docs" element={<MyDocs />} />
+           <Route path="/shared-docs" element={<SharedDocsPage />} />
+           <Route path="/documents/upload" element={<DocumentUpload />} />
         {/* Add other routes here */}
       </Routes>
     </>
@@ -30,14 +36,12 @@ function AppRoutes() {
 }
 
 function App() {
-  return (
-    <Router>
+  return (  
       <AuthProvider>
         <UserProvider>
           <AppRoutes />
         </UserProvider>
-      </AuthProvider>
-    </Router>
+      </AuthProvider> 
   );
 }
 

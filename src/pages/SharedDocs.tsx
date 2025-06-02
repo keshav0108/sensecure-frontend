@@ -8,7 +8,7 @@ import {
   CardHeader,
   CardTitle,
   CardContent,
-} from '@/components/ui/card';
+} from '../components/ui/card';
 import {
   Table,
   TableHeader,
@@ -16,19 +16,19 @@ import {
   TableHead,
   TableBody,
   TableCell,
-} from '@/components/ui/table';
+} from '../components/ui/table';
 import {
   Alert,
   AlertDescription,
   AlertTitle,
-} from '@/components/ui/alert';
+} from '../components/ui/alert';
 import {
   FileText,
   AlertTriangle,
   FolderOpen,
   Users,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '../components/ui/button';
 
 interface SharedDocument {
   id: string;

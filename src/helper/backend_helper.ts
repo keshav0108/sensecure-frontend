@@ -149,6 +149,15 @@ export const documentHelpers = {
     return data.documents || [];
   },
 
+  fetchDocuments: async (): Promise<DocumentMetadata[]> => {
+    const response = await fetch(DOCUMENT_PATHS.MY_DOCS, {
+      method: 'GET',
+      headers: { 'Content-Type': 'application/json' },
+    });
+    const data = await response.json();
+    return data.documents || [];
+  },
+
   getSharedDocuments: async (): Promise<DocumentMetadata[]> => {
     const response = await fetch(DOCUMENT_PATHS.SHARED_WITH_ME, {
       method: 'GET',

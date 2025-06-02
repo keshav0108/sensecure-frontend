@@ -6,12 +6,12 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '../src/components/ui/dialog';
-import { Button } from '../src/components/ui/button';
-import { Input } from '../src/components/ui/input';
-import { Label } from '../src/components/ui/label';
+} from './ui/dialog';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
 import { Loader2 } from 'lucide-react';
-import { useAuth } from '../src/lib/context/AuthContext';
+import { useAuth } from '../lib/context/AuthContext';
 
 interface OnboardingModalProps {
   isOpen: boolean;
