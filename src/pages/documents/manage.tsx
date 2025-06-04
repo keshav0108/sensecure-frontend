@@ -13,7 +13,8 @@ import { Alert, AlertDescription, AlertTitle } from '../../components/ui/alert';
 import CardWrapper from '../../components/CardWrapper';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
-import { withErrorHandling, documentHelpers, userHelpers, DocumentAccessEntry, DocumentAccessLog } from '../../helper/backend_helper';
+import { withErrorHandling, documentHelpers, userHelpers } from '../../helper/backend_helper';
+import type { DocumentAccessEntry, DocumentAccessLog } from '../../types';
 
 interface DocumentManagementDetails {
   id: string;

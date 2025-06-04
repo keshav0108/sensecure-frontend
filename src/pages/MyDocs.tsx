@@ -142,39 +142,57 @@ import Layout from '../components/Layout';
 import CardWrapper from '../components/CardWrapper';
 import { FileText, Settings, FolderOpen, FileWarning } from 'lucide-react';
 import { Document } from '../types';
+import { documentHelpers } from '../helper/backend_helper'; 
 
 const MyDocs = () => {
   const [documents, setDocuments] = useState<Document[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      const mockDocuments: Document[] = [
-        {
-          id: '1',
-          name: 'Company Policy',
-          type: 'application/pdf',
-          size: 153600,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-          owner_id: 'user_123',
-        },
-        {
-          id: '2',
-          name: 'Meeting Notes',
-          type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-          size: 20480,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-          owner_id: 'user_123',
-        },
-      ];
-      setDocuments(mockDocuments);
-      setLoading(false);
-    }, 1000);
+  // useEffect(() => {
+  //   const timeout = setTimeout(() => {
+  //     const mockDocuments: Document[] = [
+  //       {
+  //         id: '1',
+  //         name: 'Company Policy',
+  //         type: 'application/pdf',
+  //         size: 153600,
+  //         created_at: new Date().toISOString(),
+  //         updated_at: new Date().toISOString(),
+  //         owner_id: 'user_123',
+  //       },
+  //       {
+  //         id: '2',
+  //         name: 'Meeting Notes',
+  //         type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  //         size: 20480,
+  //         created_at: new Date().toISOString(),
+  //         updated_at: new Date().toISOString(),
+  //         owner_id: 'user_123',
+  //       },
+  //     ];
+  //     setDocuments(mockDocuments);
+  //     setLoading(false);
+  //   }, 1000);
 
-    return () => clearTimeout(timeout);
-  }, []);
+  //   return () => clearTimeout(timeout);
+  // }, []);
+    // Fetch documents on mount
+    useEffect(() => {
+      const fetchDocs = async () => {
+        setLoading(true);
+        setError(null);
+        try {
+          const docs = await documentHelpers.listDocuments();
+          setDocuments(docs as Document[]);
+        } catch (err) {
+          setError('Failed to load documents');
+        } finally {
+          setLoading(false);
+        }
+      };
+      fetchDocs();
+    }, []);
 
   const handleDelete = (id: string) => {
     if (window.confirm('Are you sure you want to delete this document?')) {

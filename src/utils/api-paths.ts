@@ -17,7 +17,7 @@ export const USER_PATHS = {
 
 // Document related endpoints
 export const DOCUMENT_PATHS = {
-  LIST: '/api/documents',
+  LIST: '/v1/docs',
   UPLOAD: '/api/documents/upload',
   MY_DOCS: '/api/my-docs',
   SHARED_WITH_ME: '/api/documents/shared-with-me',
@@ -25,7 +25,7 @@ export const DOCUMENT_PATHS = {
   ENCRYPT: '/api/encrypt',
   
   // Dynamic paths that require document ID
-  VIEW: (documentId: string) => `/v1/docs/${documentId}/view`,
+  VIEW: (documentId: string) => `/v1/docs/${documentId}`,
   ACCESS_LOG: (documentId: string) => `/v1/docs/${documentId}/access-log`,
   ACCESS_LIST: (documentId: string) => `/v1/docs/${documentId}/access-list`,
   ASSIGN: (documentId: string) => `/v1/docs/${documentId}/assign`,
@@ -48,7 +48,7 @@ export const ADMIN_PATHS = {
 } as const;
 
 // Helper function to get base URL
-export const getBaseUrl = () =>  'https://sensecuredocs.senpiper.com/api';
+export const getBaseUrl = () =>  'http://localhost:3001';
 
 // Helper function to get full URL for any API endpoint
 export const getFullUrl = (path: string) => `${getBaseUrl()}${path}`;
