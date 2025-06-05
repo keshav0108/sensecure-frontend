@@ -1,4 +1,5 @@
 export interface Document {
+  expires_at: string;
   id: string;
   name: string;
   type: string;
@@ -32,11 +33,11 @@ export interface DocumentAccessEntry {
   user_id: string;
   user_email: string;
   document_id: string;
-  shared_email: string;
   access_level: string;
-  encrypted_password: string;
-  expiration_date?: string;
   expires_at?: string;
+  shared_access_id: string;
+  shared_at?: string;
+  shared_by_user_id: string;
 }
 
 export interface DocumentAccessLog {
