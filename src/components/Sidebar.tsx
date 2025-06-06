@@ -5,7 +5,7 @@ import { useIsAdmin } from '../components/ui/useIsAdmin'
 import { Separator } from '../components/ui/separator'
 import { FileText, Upload, Users } from 'lucide-react'
 import { Button } from '../components/ui/button'
-
+import { UserProvider } from '@/lib/context/UserContext'
 
 interface SidebarLink {
   label: string
@@ -18,6 +18,7 @@ interface SidebarProps {
   children?: React.ReactNode
 }
 
+
 export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
   const isAdmin = useIsAdmin()
   const location = useLocation()
@@ -28,6 +29,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
     // { label: 'Shared Docs', href: '/shared-docs', icon: Users, section: 'main' },
     { label: 'Requested Logs', href: '/requestedlogs', icon: Upload, section: 'main' },
     { label: 'Upload Document', href: '/documents/upload', icon: Upload, section: 'main' },
+     ...(isAdmin ? [{ label: 'Admin Page', href: '/adminpage', icon: Upload, section: 'main' }] : [])
     
   ]
 

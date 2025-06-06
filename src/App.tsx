@@ -14,6 +14,7 @@ import SharedDocsPage from './pages/SharedDocs';
 import DocumentUpload from './pages/documents/DocumentUpload';
 import DocumentManagePage from './pages/documents/manage/[documentId]';
 import Requestlogs from './pages/Requestlogs';
+import AdminPage from './pages/AdminPage';
 // Add your other page imports...
 
 const publicPaths = ['/Login'];
@@ -33,6 +34,7 @@ function AppRoutes() {
            <Route path="/documents/upload" element={<DocumentUpload />} />
            <Route path="/documents/manage/:documentId" element={<DocumentManagePage />} />
            <Route path="/requestedlogs" element={<Requestlogs />} />
+           <Route path="/adminpage" element={<AdminPage />} />
         {/* Add other routes here */}
       </Routes>
     </>

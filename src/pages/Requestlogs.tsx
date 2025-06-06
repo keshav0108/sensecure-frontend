@@ -56,8 +56,8 @@ const Requestlogs = () => {
   const [documents, setDocuments] = useState<SharedDocument[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [newUserEmail, setNewUserEmail] = useState('');
+//   const [isModalOpen, setIsModalOpen] = useState(false);
+//   const [newUserEmail, setNewUserEmail] = useState('');
 
 
   useEffect(() => {
@@ -117,7 +117,7 @@ const Requestlogs = () => {
 
   return (
     <Layout>
-        {isModalOpen && (
+        {/* {isModalOpen && (
     <div className="fixed inset-0 bg-black bg-opacity-30 flex justify-center items-center z-50">
         <div className="bg-white rounded-lg p-6 w-full max-w-md shadow-lg relative">
         <h2 className="text-lg font-semibold text-gray-800 mb-4">Add User by Email</h2>
@@ -148,7 +148,7 @@ const Requestlogs = () => {
         </div>
         </div>
     </div>
-    )}
+    )} */}
       <Helmet>
         <title>Requested-logs</title>
       </Helmet>
@@ -163,12 +163,12 @@ const Requestlogs = () => {
                 </div>
 
                 {/* Right-aligned button */}
-                <button
+                {/* <button
                 onClick={() => setIsModalOpen(true)}
                 className="text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 px-4 py-2 rounded-md"
                 >
                 Add User
-                </button>
+                </button> */}
               </div>
         </CardWrapper>
 
@@ -178,14 +178,14 @@ const Requestlogs = () => {
         <CardContent className="px-0 py-0">
           <div className="overflow-x-auto">
             {loading ? (
-              <Table className="min-w-[940px] border-0 border-separate">
+              <Table className="min-w-[960px] border-0 border-separate">
                 <TableHeader>
                   <TableRow>
-                     <TableHead className="  bg-white text-base justify-between items-center font-semibold">Requested By</TableHead>
-                    <TableHead className="  bg-white text-base justify-between items-center font-semibold">Email</TableHead>
-                    <TableHead className="  bg-white text-base justify-between items-center font-semibold">Requested Docs</TableHead>
-                    <TableHead className="  bg-white text-base justify-between items-center font-semibold">Requested at</TableHead>
-                    <TableHead className="  bg-white text-base justify-between items-center font-semibold">Action</TableHead>
+                    <TableHead className=" text-base justify-between items-center font-semibold">Email</TableHead>
+                    <TableHead className=" text-base justify-between items-center font-semibold">Requested By</TableHead>
+                    <TableHead className=" text-base justify-between items-center font-semibold">Requested Docs</TableHead>
+                    <TableHead className=" text-base justify-between items-center font-semibold">Requested at</TableHead>
+                    <TableHead className=" text-base justify-between items-center font-semibold">Action</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -210,21 +210,21 @@ const Requestlogs = () => {
               </div>
             ) 
             : (
-              <Table className="min-w-[940px] border-0 border-separate">
+              <Table className="min-w-[960px] border-0 border-separate">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="  bg-white text-base justify-between items-center font-semibold">Requested By</TableHead>
-                    <TableHead className="  bg-white text-base justify-between items-center font-semibold">Email</TableHead>
-                    <TableHead className="  bg-white text-base justify-between items-center font-semibold">Requested Docs</TableHead>
-                    <TableHead className="  bg-white text-base justify-between items-center font-semibold">Requested at</TableHead>
-                    <TableHead className="  bg-white text-base justify-between items-center font-semibold">Action</TableHead>
+                    <TableHead className=" text-base justify-between items-center font-semibold">Requested By</TableHead>
+                    <TableHead className=" text-base justify-between items-center font-semibold">Email</TableHead>
+                    <TableHead className=" text-base justify-between items-center font-semibold">Requested Docs</TableHead>
+                    <TableHead className=" text-base justify-between items-center font-semibold">Requested at</TableHead>
+                    <TableHead className=" text-base justify-between items-center font-semibold">Action</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody className='max-w-[940px]'>
                   {documents.map((doc, idx) => (
                     <TableRow
                         key={doc.id}
-                        className={`transition-colors ${idx % 2 === 0 ? 'bg-white' : 'bg-indigo-50/40'} hover:bg-indigo-100/60`}
+                        className={`transition-colors ${idx % 2 === 0 ? 'bg-white' : 'bg-indigo-50/40'} hover:bg-white`}
                     >
                         <TableCell className="font-medium text-gray-800">{doc.user_name}</TableCell>
                         <TableCell className="text-sm text-gray-500">{doc.email}</TableCell>
@@ -232,13 +232,23 @@ const Requestlogs = () => {
                         <TableCell className="text-sm text-gray-500">
                         {new Date(doc.requested_at).toLocaleString()}
                         </TableCell>
-                        <TableCell className="flex items-center gap-3 text-indigo-600 text-sm">
-                        <button title="Agree" className="hover:text-green-600">
-                            <Trash2 className="text-red-500 w-6 h-6" />
-                        </button>
-                        <button title="Delete" className="hover:text-red-600 cursor-pointer">
+                        <TableCell className="flex items-center gap-8 text-indigo-600 text-sm">
+                        <div className="relative group">
+                        <button className="hover:text-green-600 cursor-pointer">
                             <CheckCircle className="text-green-500 w-6 h-6" />
                         </button>
+                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 px-2 py-1 text-xs text-[green] bg-white border border-green-500 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10">
+                            Agree
+                        </div>
+                        </div>
+                        <div className="relative group">
+                        <button className="hover:text-red-600 cursor-pointer">
+                            <Trash2 className="text-red-500 w-6 h-6" />
+                        </button>
+                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 px-2 py-1 text-xs text-[red] bg-white border border-red-500 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10">
+                            Delete
+                        </div>
+                        </div>
                         </TableCell>
                     </TableRow>
                     ))}
