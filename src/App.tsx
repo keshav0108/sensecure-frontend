@@ -31,7 +31,6 @@ function AppRoutes() {
            <Route path="/shared-docs" element={<SharedDocsPage />} />
            <Route path="/documents/upload" element={<DocumentUpload />} />
            <Route path="/documents/manage/:documentId" element={<DocumentManagePage />} />
-           
         {/* Add other routes here */}
       </Routes>
     </>
@@ -42,7 +41,9 @@ function App() {
   return (  
       <AuthProvider>
         <UserProvider>
+          {/* <DocumentsProvider> */}
           <AppRoutes />
+          {/* </DocumentsProvider> */}
         </UserProvider>
       </AuthProvider> 
   );

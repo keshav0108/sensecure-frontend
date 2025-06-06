@@ -421,7 +421,8 @@ const DocumentManagePage = () => {
                         <thead className="bg-[#EFEAF7] text-[#404B69] text-sm">
                           <tr className="border-b border-gray-300">
                             <th className="px-[16px] py-[8px] text-left border-r border-gray-300" style={{ color: '#404B69', fontSize: 14, fontWeight: '500', wordWrap: 'break-word' }}>Timestamp</th>
-                            <th className="px-[16px] py-[8px] text-left border-r border-gray-300" style={{ color: '#404B69', fontSize: 14, fontWeight: '500', wordWrap: 'break-word' }}>User ID</th>
+                            <th className="px-[16px] py-[8px] text-left border-r border-gray-300" style={{ color: '#404B69', fontSize: 14, fontWeight: '500', wordWrap: 'break-word' }}>User Email</th>
+                            <th className="px-[16px] py-[8px] text-left border-r border-gray-300" style={{ color: '#404B69', fontSize: 14, fontWeight: '500', wordWrap: 'break-word' }}>Status</th>
                             <th className="px-[16px] py-[8px] text-left" style={{ color: '#404B69', fontSize: 14, fontWeight: '500', wordWrap: 'break-word' }}>Log ID</th>
                           </tr>
                         </thead>
@@ -435,7 +436,20 @@ const DocumentManagePage = () => {
                                 {log.createdAt ? new Date(log.createdAt).toLocaleString() : '-'}
                               </td>
                               <td className="px-[16px] py-[8px] border-r border-gray-300 text-xs font-mono">
-                                {log.userId || '-'}
+                                {log.email || '-'}
+                              </td>
+                              <td className="px-[16px] py-[8px] border-r border-gray-300 text-xs font-mono">
+                                <span
+                                  className={
+                                    log.status === 'accessed'
+                                      ? 'text-green-600 font-semibold'
+                                      : log.status === 'denied'
+                                      ? 'text-red-600 font-semibold'
+                                      : 'text-gray-600'
+                                  }
+                                >
+                                  {log.status || '-'}
+                                </span>
                               </td>
                               <td className="px-[16px] py-[8px] text-xs font-mono">
                                 {log.id}

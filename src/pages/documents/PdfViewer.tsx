@@ -34,6 +34,8 @@ const PdfViewer: React.FC = () => {
     }
   })();
 
+  const hasFetchedPdf = useRef(false);
+
   // Security: block right-click, print, save, PrintScreen
   useEffect(() => {
     const handleContextMenu = (e: MouseEvent) => {
@@ -122,8 +124,9 @@ const PdfViewer: React.FC = () => {
         setLoading(false);
       }
     };
-    if (isAuthenticated) {
+    if (isAuthenticated && !hasFetchedPdf.current) {
       fetchAndLoadPdf();
+      hasFetchedPdf.current = true;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [documentId, isAuthenticated]);
