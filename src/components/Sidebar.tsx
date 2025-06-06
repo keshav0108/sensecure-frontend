@@ -25,9 +25,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
   const navLinks = [
     // { label: 'Dashboard', href: '/dashboard', icon: FileText, section: 'main' }, // Removed Dashboard
     { label: 'My Documents', href: '/my-docs', icon: FileText, section: 'main' },
-    { label: 'Shared Docs', href: '/shared-docs', icon: Users, section: 'main' },
+    // { label: 'Shared Docs', href: '/shared-docs', icon: Users, section: 'main' },
+    { label: 'Requested Logs', href: '/requestedlogs', icon: Upload, section: 'main' },
     { label: 'Upload Document', href: '/documents/upload', icon: Upload, section: 'main' },
-    // { label: 'Manage', href: '/manage', icon: Upload, section: 'main' },
+    
   ]
 
   const adminLinks: SidebarLink[] = isAdmin ? [
