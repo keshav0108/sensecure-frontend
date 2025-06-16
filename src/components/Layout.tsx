@@ -2,18 +2,18 @@ import React, { useEffect, useState } from 'react';
 import Sidebar from './Sidebar';
 import { Card } from './ui/card';
 import { useUser } from '../lib/context/UserContext';
-import { Avatar, AvatarFallback } from './ui/avatar';
-import { Button } from './ui/button';
+// import { Avatar, AvatarFallback } from './ui/avatar';
+// import { Button } from './ui/button';
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '../components/ui/dropdown-menu';
-import { LogOut } from 'lucide-react';
+// import {
+//   DropdownMenu,
+//   DropdownMenuContent,
+//   DropdownMenuItem,
+//   DropdownMenuLabel,
+//   DropdownMenuSeparator,
+//   DropdownMenuTrigger,
+// } from '../components/ui/dropdown-menu';
+// import { LogOut } from 'lucide-react';
 
 const Layout = ({ children }: { children: React.ReactNode }) => {
   const { user, profile } = useUser();
@@ -30,17 +30,16 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
     }
   }, [profile?.org_name]);
 
-  const userName =
-    (profile && profile.name) ||
-    (user && user.email && user.email.split('@')[0]) ||
-    (user && user.email) ||
-    '';
+  // const userName =
+  //   (profile && profile.name) ||
+  //   (user && user.email && user.email.split('@')[0]) ||
+  //   (user && user.email) ||
+  //   '';
 
   // Dummy logout function - replace with your own auth logout logic if needed
-  const handleLogout = () => {
-    // e.g. clear tokens, redirect, etc.
-    alert('Logout clicked - implement your logout logic here.');
-  };
+  // const handleLogout = () => {
+  //   alert('Logout clicked - implement your logout logic here.');
+  // };
 
   return (
     <div className="min-h-screen flex bg-gradient-to-br from-slate-50 via-indigo-50 to-white">

@@ -3,9 +3,9 @@ import { Link, useLocation } from 'react-router-dom'
 // import { useIsAdmin } from 'components/useIsAdmin'
 import { useIsAdmin } from '../components/ui/useIsAdmin'
 import { Separator } from '../components/ui/separator'
-import { FileText, Upload, Users } from 'lucide-react'
+import { FileText, Upload } from 'lucide-react'
 import { Button } from '../components/ui/button'
-import { UserProvider } from '@/lib/context/UserContext'
+
 
 interface SidebarLink {
   label: string

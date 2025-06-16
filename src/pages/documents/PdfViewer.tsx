@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { GlobalWorkerOptions, getDocument } from 'pdfjs-dist';
 // import 'pdfjs-dist/web/pdf_viewer.css';
 import { authHelpers, withErrorHandling } from '../../helper/backend_helper';
@@ -9,7 +9,7 @@ import { DOCUMENT_PATHS, getFullUrl } from '../../utils/api-paths';
 GlobalWorkerOptions.workerSrc = '//cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 const PdfViewer: React.FC = () => {
   const { documentId } = useParams<{ documentId: string }>();
-  const navigate = useNavigate();
+  // const navigate = useNavigate();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

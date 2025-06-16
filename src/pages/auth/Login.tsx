@@ -15,7 +15,8 @@ const LoginPage = () => {
   const [formLoading, setFormLoading] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [otpRequestTime, setOtpRequestTime] = useState<number | null>(null);
-  const [user, setUser] = useState<{email: string} | undefined>(undefined);
+  // const [user, setUser] = useState<{email: string} | undefined>(undefined);
+  const { setUser } = useAuth();
 
   const handleRequestOTP = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -51,11 +52,15 @@ const LoginPage = () => {
         localStorage.setItem('user', JSON.stringify(result.user));
 
         // Update AuthContext if applicable
-        setUser({ email }); // Optionally enrich with profile data
+        // setUser({ email }); // Optionally enrich with profile data
+        setUser(result.user);
 
         // Redirect to previous page if available, else dashboard
-        const from = location.state && location.state.from && location.state.from.pathname ? location.state.from.pathname : '/dashboard';
-        navigate(from, { replace: true });
+        // const from = location.state && location.state.from && location.state.from.pathname ? location.state.from.pathname : '/dashboard';
+        // navigate(from, { replace: true });
+        const fromPath = (location.state as { from?: Location })?.from?.pathname;
+        const redirectTo = fromPath && fromPath !== '/' ? fromPath : '/my-docs';
+        navigate(redirectTo, { replace: true });
       } else {
         throw new Error('Login failed, invalid response');
       }

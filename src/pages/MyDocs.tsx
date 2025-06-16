@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Layout from '../components/Layout';
 import CardWrapper from '../components/CardWrapper';
-import { FileText, Settings, FolderOpen, FileWarning } from 'lucide-react';
+import { FileText, FolderOpen} from 'lucide-react';
 import { Document } from '../types';
 import { documentHelpers } from '../helper/backend_helper';
 

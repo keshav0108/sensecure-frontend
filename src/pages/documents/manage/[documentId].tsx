@@ -4,13 +4,13 @@ import Layout from '../../../components/Layout';
 import { useUser } from '../../../lib/context/UserContext';
 import { Card, CardHeader, CardTitle, CardContent } from '../../../components/ui/card';
 import { Button } from '../../../components/ui/button';
-import { ArrowLeft, CheckCircle2, XCircle, Loader2, ShieldAlert, Info, ChevronLeft, FileText } from 'lucide-react';
+import { Loader2, ShieldAlert,ChevronLeft} from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '../../../components/ui/alert';
 import CardWrapper from '../../../components/CardWrapper';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
-import { withErrorHandling, documentHelpers, userHelpers } from '../../../helper/backend_helper';
-import type { DocumentAccessEntry, DocumentAccessLog } from '../../../types';
+import { withErrorHandling, documentHelpers } from '../../../helper/backend_helper';
+import type { DocumentAccessEntry} from '../../../types';
 
 interface DocumentManagementDetails {
   id: string;
@@ -194,7 +194,19 @@ const DocumentManagePage = () => {
     );
   }
 
+  const isAddDisabled = addLoading || !addEmail.trim(); // already exists
+
+  const addButtonStyle = {
+    alignItems: 'right',
+    border: 'none',
+    borderRadius: '4px',
+    marginTop: '12px',
+    backgroundColor: isAddDisabled ? '#B7B7B7' : '#28a745',
+  };
+
+
   return (
+      
     <Layout>
       <div className="">
         <div className=" m-auto px-4">
@@ -275,7 +287,7 @@ const DocumentManagePage = () => {
                       </tr>
                       <tr className='w-full'>
                         <td></td>
-                        <td align="right"><Button type="submit" disabled={addLoading || !addEmail.trim()} size="sm" style={{alignItems:'right', border:'none', backgroundColor:'#B7B7B7', borderRadius:'4px', marginTop:'12px'}} className="w-[126px] h-[36px] fontWeight: '500' fontSize: 14 text-[white] px-[20px] py-[8px] br-0 sm:w-auto">{addLoading ? <Loader2 /> : 'Add'}</Button></td>
+                        <td align="right"><Button type="submit" disabled={addLoading || !addEmail.trim()} size="sm" style={addButtonStyle} className="w-[126px] h-[36px] fontWeight: '500' fontSize: 14 text-[white] px-[20px] py-[8px] br-0 sm:w-auto">{addLoading ? <Loader2 /> : 'Add'}</Button></td>
                       </tr>
                     </th>
                   </form>

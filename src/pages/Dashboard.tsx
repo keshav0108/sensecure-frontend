@@ -24,7 +24,7 @@ interface Document {
 
 const DashboardPage = () => {
   // const navigate = useNavigate();
-  const { user, profile, isLoading: userLoading, showOnboarding, setShowOnboarding, refreshProfile } = useUser();
+  const { user, isLoading: userLoading, showOnboarding, setShowOnboarding, refreshProfile } = useUser();
   const [documents, setDocuments] = useState<Document[]>([]);
   const [documentsLoading, setDocumentsLoading] = useState(true);
   const [documentsError, setDocumentsError] = useState<string | null>(null);

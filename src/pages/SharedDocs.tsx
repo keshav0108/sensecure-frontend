@@ -5,8 +5,6 @@ import Layout from '../components/Layout';
 import { useUser } from '../lib/context/UserContext';
 import {
   Card,
-  CardHeader,
-  CardTitle,
   CardContent,
 } from '../components/ui/card';
 import {
@@ -26,7 +24,6 @@ import {
   FileText,
   AlertTriangle,
   FolderOpen,
-  Users,
   ChevronLeft,
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
