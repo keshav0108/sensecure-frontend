@@ -6,6 +6,7 @@ import { useUser } from '../../../components/useUser';
 import { useIsAdmin } from '../../components/ui/useIsAdmin';
 import ShareModal from '../../../components/ShareModal';
 import { FileText } from 'lucide-react';
+import { RequestAccessDialog } from '../../components/ui/RequestAccessDialog';
 
 interface AppUserMinimal {
   id: string;
@@ -29,6 +30,7 @@ const DocumentInfoViewer = ({
   const [docCreatorId, setDocCreatorId] = useState<string | null>(null);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
+  const [showRequestAccess, setShowRequestAccess] = useState(false);
 
   useEffect(() => {
     if (!documentId || !currentUser) {
@@ -45,6 +47,9 @@ const DocumentInfoViewer = ({
         const response = await fetch(`/api/documents/${documentId}/view`);
         if (!response.ok) {
           const errData = await response.json();
+          if (response.status === 403) {
+            setShowRequestAccess(true);
+          }
           throw new Error(errData.error || 'Failed to fetch document metadata');
         }
 
@@ -62,6 +67,11 @@ const DocumentInfoViewer = ({
 
     fetchMetadata();
   }, [documentId, currentUser]);
+
+  const handleRequestSent = () => {
+    setStatus('Access request sent successfully.');
+    setError('Waiting for document owner to approve your access request.');
+  };
 
   const canShare =
     currentUser && docCreatorId && (docCreatorId === currentUser.id || isCurrentUserAdmin);
@@ -157,6 +167,14 @@ const DocumentInfoViewer = ({
         onClose={() => setIsShareModalOpen(false)}
         documentId={documentId}
         documentName={docName || 'this document'}
+      />
+
+      <RequestAccessDialog
+        isOpen={showRequestAccess}
+        onClose={() => setShowRequestAccess(false)}
+        documentId={documentId}
+        documentName={docName || 'this document'}
+        onRequestSent={handleRequestSent}
       />
     </div>
   );

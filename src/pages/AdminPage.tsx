@@ -1,14 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import Layout from '../components/Layout';
 import { useUser } from '../lib/context/UserContext';
-import {
-  Card,
-//   CardHeader,
-//   CardTitle,
-  CardContent,
-} from '../components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import {
   Table,
   TableHeader,
@@ -23,44 +18,92 @@ import {
   AlertTitle,
 } from '../components/ui/alert';
 import {
-  FileText,
   AlertTriangle,
   FolderOpen,
   Trash2,
-  CheckCircle,
   UserCircle,
-  UserSquare,
-  UserSquare2
-//   ChevronLeft,
+  Loader2,
+  Plus
 } from 'lucide-react';
-// import { Button } from '../components/ui/button';
+import { Button } from '../components/ui/button';
 import CardWrapper from '../components/CardWrapper';
-import { Link } from 'react-router-dom';
+import { getFullUrl, ORGANIZATION_PATHS } from '../utils/api-paths';
 
-interface SharedDocument {
+// Updated interfaces to match the API response
+interface OrganizationMember {
   id: string;
-  user_name: string;
   email: string;
-  document_name: string;
-  requested_at: string;
+  name: string;
 }
 
+interface Organization {
+  id: string;
+  name: string;
+  adminId: string;
+  members: OrganizationMember[];
+}
 
 const SkeletonRow = () => (
   <TableRow>
-    <TableCell className="animate-pulse bg-gray-100 h-6 rounded" colSpan={5}></TableCell>
+    <TableCell className="animate-pulse bg-gray-100 h-6 rounded" colSpan={4}></TableCell>
   </TableRow>
 );
 
 const AdminPage = () => {
   const navigate = useNavigate();
   const { user, isLoading: userLoading } = useUser();
-  const [documents, setDocuments] = useState<SharedDocument[]>([]);
+  const [organization, setOrganization] = useState<Organization | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newUserEmail, setNewUserEmail] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
+  const [actionInProgress, setActionInProgress] = useState(false);
 
+  const fetchOrganization = useCallback(async () => {
+    if (!user) return;
+    
+    try {
+      setLoading(true);
+      setError(null);
+      
+      const response = await fetch(getFullUrl(ORGANIZATION_PATHS.MY_ORGANIZATION), {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (response.status === 404) {
+        navigate('/dashboard');
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch organization data');
+      }
+
+      const data = await response.json();
+      setOrganization(data);
+      setRetryCount(0); // Reset retry count on success
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An error occurred');
+      if (retryCount < 3) {
+        const timeout = setTimeout(() => {
+          setRetryCount(prev => prev + 1);
+        }, Math.pow(2, retryCount) * 1000);
+        return () => clearTimeout(timeout);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [user, navigate, retryCount]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchOrganization();
+    return () => controller.abort();
+  }, [fetchOrganization]);
 
   useEffect(() => {
     if (!userLoading && !user) {
@@ -68,50 +111,85 @@ const AdminPage = () => {
     }
   }, [user, userLoading, navigate]);
 
-    useEffect(() => {
-    if (user) {
-        setLoading(true);
-        setError(null);
+  const handleAddUser = async () => {
+    if (!organization || !newUserEmail.trim() || actionInProgress) return;
 
-    const mockDocuments: SharedDocument[] = [
-      {
-        id: '1',
-        user_name: 'Rohit Sharma',
-        email: 'rohit@example.com',
-        document_name: 'Financial_Report_Q1.pdf',
-        requested_at: '2025-06-01T09:30:00Z',
-      },
-      {
-        id: '2',
-        user_name: 'Priya Desai',
-        email: 'priya@example.com',
-        document_name: 'Team_Onboarding_Guide.pdf',
-        requested_at: '2025-06-02T11:45:00Z',
-      },
-      {
-        id: '3',
-        user_name: 'Arjun Mehta',
-        email: 'arjun@example.com',
-        document_name: 'Marketing_Strategy_2025.pdf',
-        requested_at: '2025-06-04T16:00:00Z',
-      },
-    ];
+    try {
+      setActionInProgress(true);
+      setError(null);
+      
+      const response = await fetch(getFullUrl(ORGANIZATION_PATHS.ADD_USER), {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          organizationId: organization.id,
+          email: newUserEmail.trim(),
+          role: 'member',
+        }),
+      });
 
-    setTimeout(() => {
-      setDocuments(mockDocuments);
-      setLoading(false);
-    }, 1000);
-  }
-}, [user]);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to add user');
+      }
+
+      setIsModalOpen(false);
+      setNewUserEmail('');
+      // Refresh organization data after adding user
+      await fetchOrganization();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to add user');
+    } finally {
+      setActionInProgress(false);
+    }
+  };
+
+  const handleDeleteUser = async (userId: string) => {
+    if (!organization || actionInProgress) return;
+
+    try {
+      setActionInProgress(true);
+      setError(null);
+      
+      const response = await fetch(
+        getFullUrl(ORGANIZATION_PATHS.DELETE_USER(organization.id, userId)),
+        {
+          method: 'DELETE',
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to delete user');
+      }
+
+      // Refresh organization data after deleting user
+      await fetchOrganization();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete user');
+    } finally {
+      setActionInProgress(false);
+    }
+  };
 
   if (userLoading || (!user && !error && loading)) {
     return (
       <Layout>
         <Helmet>
-          <title>Loading Shared Documents...</title>
+          <title>Loading Organization Data...</title>
         </Helmet>
         <div className="max-w-3xl w-full mx-auto px-4 py-8 text-center">
-          <p className="text-xl">Loading...</p>
+          <div className="flex items-center justify-center">
+            <Loader2 className="w-6 h-6 animate-spin mr-2" />
+            <p className="text-xl">Loading...</p>
+          </div>
         </div>
       </Layout>
     );
@@ -119,137 +197,124 @@ const AdminPage = () => {
 
   return (
     <Layout>
-        {isModalOpen && (
-    <div className="fixed inset-0 bg-black bg-opacity-30 flex justify-center items-center z-50">
-        <div className="bg-white rounded-lg p-6 w-full max-w-md shadow-lg relative">
-        <h2 className="text-lg font-semibold text-gray-800 mb-4">Add User by Email</h2>
-        <input
-            type="email"
-            placeholder="Enter user email"
-            value={newUserEmail}
-            onChange={(e) => setNewUserEmail(e.target.value)}
-            className="w-full p-2 border border-gray-300 rounded-md mb-4"
-        />
-        <div className="flex justify-end gap-2">
-            <button
-            onClick={() => setIsModalOpen(false)}
-            className="px-4 py-2 text-sm rounded bg-gray-200 hover:bg-gray-300 text-gray-700"
-            >
-            Cancel
-            </button>
-            <button
-            onClick={() => {
-                console.log('User email:', newUserEmail);
-                setIsModalOpen(false);
-                setNewUserEmail('');
-            }}
-            className="px-4 py-2 text-sm rounded bg-indigo-600 hover:bg-indigo-700 text-white"
-            >
-            Add User
-            </button>
-        </div>
-        </div>
-    </div>
-    )}
       <Helmet>
-        <title>Admin-page</title>
+        <title>Organization Management</title>
       </Helmet>
 
-        <Card className=" w-full rounded-2xl border-none ">
-            <CardWrapper>
-               <div className="w-full flex p-[10px] justify-between items-center">
-                {/* Left-aligned heading */}
-                <div className="flex items-center gap-2">
-                  <UserCircle className="text-indigo-500 mr-[2px] w-7 h-7" />
-                  <h1 className="text-xl font-semibold text-gray-800">Admin Page</h1>
-                </div>
-
-                {/* Right-aligned button */}
-                <button
-                onClick={() => setIsModalOpen(true)}
-                className="text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 px-4 py-2 rounded-md"
-                >
-                Add User
-                </button>
-              </div>
-        </CardWrapper>
-
-        <br />
-
+      <div className="max-w-6xl mx-auto px-4 py-8">
         <CardWrapper>
-        <CardContent className="px-0 py-0">
-          <div className="overflow-x-auto">
-            {loading ? (
-              <Table className="min-w-[940px] border-0 border-separate">
-                <TableHeader>
-                 <TableRow>
-                    <TableHead className="w-[80%] text-base font-semibold">User List</TableHead>
-                    <TableHead className="w-[20%] text-base font-semibold text-center">Action</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {[...Array(3)].map((_, i) => <SkeletonRow key={i} />)}
-                </TableBody>
-              </Table>
-            ) 
-            : error ? (
-              <div className="flex flex-col items-center justify-center py-16">
-                <AlertTriangle className="w-12 h-12 text-red-400 mb-4" />
-                <Alert variant="destructive" className="mb-4 max-w-md mx-auto">
+          <Card className="w-full">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle className="text-2xl font-bold">
+                {organization?.name || 'Organization'} Members
+              </CardTitle>
+              <Button
+                onClick={() => setIsModalOpen(true)}
+                className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                disabled={actionInProgress}
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Add Member
+              </Button>
+            </CardHeader>
+            <CardContent>
+              {error && (
+                <Alert variant="destructive" className="mb-4">
+                  <AlertTriangle className="h-4 w-4" />
                   <AlertTitle>Error</AlertTitle>
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
-              </div>
-            ) 
-            : documents.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-20 text-center">
-                <FolderOpen className="w-16 h-16 text-indigo-200 mb-4" />
-                <div className="text-lg text-gray-500 mb-2 font-semibold">No documents shared with you.</div>
-                <div className="text-gray-400 mb-6">When someone shares a document, it will appear here.</div>
-              </div>
-            ) 
-            : (
-              <Table className="min-w-[940px] border-none border-separate">
-                <TableHeader>
+              )}
+
+              <div className="rounded-md border">
+                <Table>
+                  <TableHeader>
                     <TableRow>
-                    <TableHead className="w-[80%] text-base font-semibold">User List</TableHead>
-                    <TableHead className="w-[20%] text-base font-semibold text-center">Action</TableHead>
+                      <TableHead className="w-[50px]">#</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Name</TableHead>
+                      <TableHead className="w-[100px]">Actions</TableHead>
                     </TableRow>
-                </TableHeader>
-                <TableBody>
+                  </TableHeader>
+                  <TableBody>
                     {loading ? (
-                    [...Array(3)].map((_, i) => <SkeletonRow key={i} />)
-                    ) : error ? (
-                    null // This section is handled above
-                    ) : documents.length === 0 ? (
-                    null // This section is handled above
+                      Array(5).fill(0).map((_, idx) => <SkeletonRow key={idx} />)
+                    ) : organization?.members?.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={4} className="text-center text-gray-500 py-4">
+                          No members found
+                        </TableCell>
+                      </TableRow>
                     ) : (
-                    documents.map((doc, idx) => (
-                        <TableRow
-                        key={doc.id}
-                        className={`transition-colors ${idx % 2 === 0 ? 'bg-white' : 'bg-indigo-50/40'} hover:bg-white`}
-                        >
-                        <TableCell className="w-[80%]">
-                            <div className="flex flex-col">
-                            <span className="font-medium text-gray-800">{doc.user_name}</span>
-                            <span className="text-sm text-gray-500">{doc.email}</span>
-                            </div>
-                        </TableCell>
-                        <TableCell className="w-[20%] flex justify-center m-auto items-center">
-                            <button title="Delete" className="hover:text-red-600">
-                            <Trash2 className="text-red-500 w-6 h-6" />
-                            </button>
-                        </TableCell>
+                      organization?.members?.map((member, index) => (
+                        <TableRow key={member.id}>
+                          <TableCell className="font-medium">{index + 1}</TableCell>
+                          <TableCell>{member.email}</TableCell>
+                          <TableCell>{member.name || '-'}</TableCell>
+                          <TableCell>
+                            {member.id !== organization.adminId && (
+                              <Button
+                                variant="destructive"
+                                size="sm"
+                                onClick={() => handleDeleteUser(member.id)}
+                                disabled={actionInProgress}
+                                className="px-2 py-1 h-8"
+                              >
+                                {actionInProgress ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  <Trash2 className="h-4 w-4" />
+                                )}
+                              </Button>
+                            )}
+                          </TableCell>
                         </TableRow>
-                    ))
+                      ))
                     )}
-                </TableBody>
+                  </TableBody>
                 </Table>
-            )}
-          </div>
-        </CardContent>
+              </div>
+            </CardContent>
+          </Card>
         </CardWrapper>
-      </Card>
+      </div>
+
+      {/* Add Member Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 bg-black bg-opacity-30 flex justify-center items-center z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md shadow-lg relative">
+            <h2 className="text-lg font-semibold text-gray-800 mb-4">Add Member</h2>
+            <input
+              type="email"
+              placeholder="Enter member email"
+              value={newUserEmail}
+              onChange={(e) => setNewUserEmail(e.target.value)}
+              className="w-full p-2 border border-gray-300 rounded-md mb-4"
+              disabled={actionInProgress}
+            />
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setIsModalOpen(false)}
+                disabled={actionInProgress}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleAddUser}
+                disabled={actionInProgress || !newUserEmail.trim()}
+                className="bg-indigo-600 hover:bg-indigo-700 text-white"
+              >
+                {actionInProgress ? (
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                ) : (
+                  'Add Member'
+                )}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </Layout>
   );
 };

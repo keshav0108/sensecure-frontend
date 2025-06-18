@@ -239,16 +239,18 @@ export const documentHelpers = {
       throw new Error(`Failed to fetch access list: ${errorText}`);
     }
     const data = await response.json();
+    // Extract accessList from the response object
+    const accessList = Array.isArray(data.accessList) ? data.accessList : [];
     // Map API fields to DocumentAccessEntry type
-    return (Array.isArray(data) ? data : []).map((entry: any) => ({
-      user_id: entry.user_id || '',
-      user_email: entry.email || '',
-      document_id: entry.document_id || '',
-      access_level: entry.access_level || 'view',
-      expires_at: entry.expires_at || undefined,
-      shared_access_id: entry.shared_access_id || '',
-      shared_at: entry.shared_at || undefined,
-      shared_by_user_id: entry.shared_by_user_id || '',
+    return accessList.map((entry: any) => ({
+      user_id: entry.userId || '',
+      user_email: entry.granted_to_user?.email || '',
+      document_id: entry.documentId || '',
+      access_level: entry.accessLevel || 'view',
+      expires_at: entry.expiresAt || undefined,
+      shared_access_id: entry.id || '',
+      shared_at: entry.createdAt || undefined,
+      shared_by_user_id: entry.sharedById || '',
     }));
   },
 
@@ -366,7 +368,7 @@ export const documentHelpers = {
     const token = localStorage.getItem('access_token');
     if (!token) throw new Error('Authentication token is missing. Please log in again.');
     const response = await fetch(
-      getFullUrl(`/v1/docs/${documentId}/share/${sharedUserId}`),
+      getFullUrl(`/v1/docs/${documentId}/access/${sharedUserId}`),
       {
         method: 'DELETE',
         headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
@@ -423,6 +425,32 @@ export const documentHelpers = {
     }
     const data = await response.json();
     return Array.isArray(data.data) ? data.data : [];
+  },
+
+  /**
+   * Deletes a document by its ID.
+   * Returns true if successful, throws an error otherwise.
+   */
+  deleteDocument: async (documentId: string): Promise<boolean> => {
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+      throw new Error('Authentication token is missing. Please log in again.');
+    }
+
+    const response = await fetch(
+      getFullUrl(DOCUMENT_PATHS.DELETE(documentId)),
+      {
+        method: 'DELETE',
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+      }
+    );
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Failed to delete document: ${errorText}`);
+    }
+
+    return true;
   },
 };
 

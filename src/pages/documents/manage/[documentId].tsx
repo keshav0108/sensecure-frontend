@@ -9,8 +9,14 @@ import { Alert, AlertDescription, AlertTitle } from '../../../components/ui/aler
 import CardWrapper from '../../../components/CardWrapper';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
-import { withErrorHandling, documentHelpers } from '../../../helper/backend_helper';
-import type { DocumentAccessEntry} from '../../../types';
+import { withErrorHandling, documentHelpers, getAuthHeaders } from '../../../helper/backend_helper';
+import type { DocumentAccessEntry } from '../../../types';
+import { getFullUrl, ORGANIZATION_PATHS } from '../../../utils/api-paths';
+
+interface Organization {
+  id: string;
+  name: string;
+}
 
 interface DocumentManagementDetails {
   id: string;
@@ -45,6 +51,12 @@ const DocumentManagePage = () => {
   const [expirationLoading, setExpirationLoading] = useState(false);
   const [expirationError, setExpirationError] = useState<string | null>(null);
   const [expirationSuccess, setExpirationSuccess] = useState<string | null>(null);
+
+  // New state for organizations
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [selectedOrgs, setSelectedOrgs] = useState<string[]>([]);
+  const [orgsLoading, setOrgsLoading] = useState(false);
+  const [orgsError, setOrgsError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!userLoading && !user) {
@@ -103,6 +115,34 @@ const DocumentManagePage = () => {
     fetchData();
   }, [documentId, user]);
 
+  // Fetch organizations
+  useEffect(() => {
+    const fetchOrganizations = async () => {
+      try {
+        setOrgsLoading(true);
+        const response = await fetch(getFullUrl(ORGANIZATION_PATHS.MY_MEMBERSHIPS), {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
+            'Content-Type': 'application/json',
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to fetch organizations');
+        }
+
+        const data = await response.json();
+        setOrganizations(data);
+      } catch (err) {
+        setOrgsError(err instanceof Error ? err.message : 'Failed to fetch organizations');
+      } finally {
+        setOrgsLoading(false);
+      }
+    };
+
+    fetchOrganizations();
+  }, []);
+
   const handleAddUser = async (e: React.FormEvent) => {
     e.preventDefault();
     setAddLoading(true);
@@ -113,17 +153,34 @@ const DocumentManagePage = () => {
       if (!documentId) {
         throw new Error('Document ID is missing.');
       }
+
+      // Prepare the request body
+      const requestBody = {
+        emails: addEmail ? [addEmail] : [],
+        organization_ids: selectedOrgs,
+        expires_at: addExpiresAt ? new Date(addExpiresAt).toISOString() : null
+      };
   
-      await withErrorHandling(
-        documentHelpers.addAccess(
-          documentId,
-          addEmail,
-          addExpiresAt ? new Date(addExpiresAt).toISOString() : undefined
-        )
+      const response = await fetch(
+        getFullUrl(`/v1/docs/${documentId}/share`),
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(requestBody),
+        }
       );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to share document');
+      }
   
-      setAddSuccess('User added to access list.');
+      setAddSuccess('Document shared successfully.');
       setAddEmail('');
+      setSelectedOrgs([]);
       setAddExpiresAt('');
       addInputRef.current?.focus();
   
@@ -131,28 +188,40 @@ const DocumentManagePage = () => {
       const accessList = await withErrorHandling(documentHelpers.getAccessList(documentId));
       setAccessList(accessList || []);
     } catch (err: any) {
-      setAddError(err.message || 'Failed to add user.');
+      setAddError(err.message || 'Failed to share document.');
     } finally {
       setAddLoading(false);
     }
   };
     
-  const handleRemoveUser = async (userIdToRemove: string) => {
+  const handleRemoveUser = async (id: string) => {
     if (!documentId) {
       setRemoveError('Document ID is missing');
       return;
     }
   
-    setRemoveLoading(userIdToRemove);
+    setRemoveLoading(id);
     setRemoveError(null);
   
     try {
-      await withErrorHandling(documentHelpers.removeAccess(documentId, userIdToRemove));
-      // Refresh access list
-      const accessList = await withErrorHandling(documentHelpers.getAccessList(documentId));
+      const response = await fetch(
+        getFullUrl(`/v1/docs/${documentId}/access/${id}`),
+        {
+          method: 'DELETE',
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to remove access');
+      }
+  
+      // Refresh access list after successful removal
+      const accessList = await withErrorHandling(documentHelpers.getAccessList(documentId as string));
       setAccessList(accessList || []);
     } catch (err: any) {
-      setRemoveError(err.message || 'Failed to remove user.');
+      setRemoveError(err.message || 'Failed to remove access.');
     } finally {
       setRemoveLoading(null);
     }
@@ -225,26 +294,6 @@ const DocumentManagePage = () => {
                 <div style={{color: '#404B69', fontSize: 16, fontWeight: '500', letterSpacing: 0.02, wordWrap: 'break-word'}}>Document ID:  <span style={{color:'red'}} className="text-xs px-1 font-bold">{docDetails?.id}</span>
               </div>
             </div>
-            {/* <span style={{width: 20, height: 20, position: 'relative'}}
-              onClick={() => navigate(-1)}
-              className="inline-flex items-center cursor-pointer"
-            >
-              <ChevronLeft style={{ color: '#707070' }} className="w-4 h-10" />
-            </span>
-            <div style={{flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 8}}>
-              <div style={{justifyContent: 'flex-start', alignItems: 'center', gap: 12, display: 'inline-flex'}}>
-                <div style={{justifyContent: 'center', display: 'flex', flexDirection: 'column', color: '#707070', fontSize: 20, fontWeight: '500', wordWrap: 'break-word'}}>Manage Documents</div>
-              </div>
-              <div style={{color: '#404B69', fontSize: 16, fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}}>Document ID:  <span style={{color:'Red'}} className="font-mono text-[14px] rounded">{docDetails?.id}</span>
-                {detailsError && (
-                  <Alert variant="destructive" className="mb-6">
-                    <ShieldAlert className="h-4 w-4" />
-                    <AlertTitle>Error Loading Document Details</AlertTitle>
-                    <AlertDescription>{detailsError}</AlertDescription>
-                  </Alert>
-                )}
-              </div>
-            </div> */}
           </CardWrapper>
           <br />
 
@@ -265,7 +314,6 @@ const DocumentManagePage = () => {
                             style={{marginRight:'32px',borderRadius: '4px'}}
                             ref={addInputRef}
                             type="email"
-                            required
                             placeholder="Enter here"
                             className="border w-[430px] h-[36px] border-gray-300 rounded px-[12px] py-2 flex-1 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                             value={addEmail}
@@ -285,9 +333,37 @@ const DocumentManagePage = () => {
                           />
                         </td>
                       </tr>
-                      <tr className='w-full'>
-                        <td></td>
-                        <td align="right"><Button type="submit" disabled={addLoading || !addEmail.trim()} size="sm" style={addButtonStyle} className="w-[126px] h-[36px] fontWeight: '500' fontSize: 14 text-[white] px-[20px] py-[8px] br-0 sm:w-auto">{addLoading ? <Loader2 /> : 'Add'}</Button></td>
+                      <tr>
+                        <td>
+                          <label style={{justifyContent: 'center',marginBottom:'12px', textAlign: 'left', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 16, fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}}>Share with Organizations</label>
+                          <select
+                            multiple
+                            className="border w-[430px] h-[100px] border-gray-300 rounded px-[12px] py-2 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                            value={selectedOrgs}
+                            onChange={(e) => setSelectedOrgs(Array.from(e.target.selectedOptions, option => option.value))}
+                            disabled={addLoading || orgsLoading}
+                          >
+                            {organizations.map(org => (
+                              <option key={org.id} value={org.id}>{org.name}</option>
+                            ))}
+                          </select>
+                          {orgsLoading && <div className="text-sm text-gray-500 mt-1">Loading organizations...</div>}
+                          {orgsError && <div className="text-sm text-red-500 mt-1">{orgsError}</div>}
+                        </td>
+                        <td align="right" className="align-bottom">
+                          <Button 
+                            type="submit" 
+                            disabled={addLoading || (!addEmail && selectedOrgs.length === 0)} 
+                            size="sm" 
+                            style={{
+                              ...addButtonStyle,
+                              backgroundColor: (addLoading || (!addEmail && selectedOrgs.length === 0)) ? '#B7B7B7' : '#28a745'
+                            }} 
+                            className="w-[126px] h-[36px] fontWeight: '500' fontSize: 14 text-[white] px-[20px] py-[8px] br-0 sm:w-auto"
+                          >
+                            {addLoading ? <Loader2 /> : 'Share'}
+                          </Button>
+                        </td>
                       </tr>
                     </th>
                   </form>
@@ -304,55 +380,57 @@ const DocumentManagePage = () => {
                         </tr>
                       </thead>
                       <tbody>
-                        {accessList.length === 0 ? (
+                        {accessList.filter(entry => entry.user_id).length === 0 ? (
                           <tr className="border-t border-gray-300">
                             <td colSpan={4} className="text-center text-gray-400 py-4">
                               No users have access yet.
                             </td>
                           </tr>
                         ) : (
-                          accessList.map((entry, idx) => (
-                            <tr
-                              key={entry.user_id}
-                              className={`${
-                                idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'
-                              } border-b border-gray-300 text-[#707070]`}
-                            >
-                              <td style={{justifyContent: 'center', color: '#707070', fontSize: 14, fontWeight: '500', wordWrap: 'break-word'}} className="px-[16px] py-[8px] border-r border-gray-300 font-medium">
-                                {entry.user_email || 'Unknown'}
-                              </td>
-                              <td style={{justifyContent: 'center', color: '#707070', fontSize: 14, fontWeight: '500', wordWrap: 'break-word'}} className="px-[16px] py-[8px] border-r border-gray-300 text-xs font-mono">
-                                {entry.user_id}
-                              </td>
-                              <td style={{justifyContent: 'center', color: '#707070', fontSize: 14, fontWeight: '500', wordWrap: 'break-word'}} className="px-[16px] py-[8px] border-r border-gray-300 text-xs font-mono ">
-                                {entry.expires_at ? (
-                                  new Date(entry.expires_at).toLocaleString()
-                                ) : (
-                                  <span className="text-gray-400">No expiration</span>
-                                )}
-                              </td>
-                              <td className="px-[16px] py-2">
-                                <button
-                                  style={{
-                                    background: 'none',
-                                    border: 'none',
-                                    color: '#FD464E',
-                                    cursor: removeLoading === entry.user_id ? 'default' : 'pointer',
-                                    fontSize: '14px',
-                                  }}
-                                  disabled={removeLoading === entry.user_id}
-                                  onClick={() => handleRemoveUser(entry.user_id)}
-                                  title="Remove user from access list"
-                                >
-                                  {removeLoading === entry.user_id ? (
-                                    <Loader2 className="w-4 h-4 animate-spin" />
+                          accessList
+                            .filter(entry => entry.user_id) // Only show users
+                            .map((entry, idx) => (
+                              <tr
+                                key={entry.user_id}
+                                className={`${
+                                  idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'
+                                } border-b border-gray-300 text-[#707070]`}
+                              >
+                                <td style={{justifyContent: 'center', color: '#707070', fontSize: 14, fontWeight: '500', wordWrap: 'break-word'}} className="px-[16px] py-[8px] border-r border-gray-300 font-medium">
+                                  {entry.user_email || 'Unknown'}
+                                </td>
+                                <td style={{justifyContent: 'center', color: '#707070', fontSize: 14, fontWeight: '500', wordWrap: 'break-word'}} className="px-[16px] py-[8px] border-r border-gray-300 text-xs font-mono">
+                                  {entry.user_id}
+                                </td>
+                                <td style={{justifyContent: 'center', color: '#707070', fontSize: 14, fontWeight: '500', wordWrap: 'break-word'}} className="px-[16px] py-[8px] border-r border-gray-300 text-xs font-mono ">
+                                  {entry.expires_at ? (
+                                    new Date(entry.expires_at).toLocaleString()
                                   ) : (
-                                    'Remove'
+                                    <span className="text-gray-400">No expiration</span>
                                   )}
-                                </button>
-                              </td>
-                            </tr>
-                          ))
+                                </td>
+                                <td className="px-[16px] py-2">
+                                  <button
+                                    style={{
+                                      background: 'none',
+                                      border: 'none',
+                                      color: '#FD464E',
+                                      cursor: removeLoading === entry.user_id ? 'default' : 'pointer',
+                                      fontSize: '14px',
+                                    }}
+                                    disabled={removeLoading === entry.user_id}
+                                    onClick={() => handleRemoveUser(entry.user_id as string)}
+                                    title="Remove user access"
+                                  >
+                                    {removeLoading === entry.user_id ? (
+                                      <Loader2 className="w-4 h-4 animate-spin" />
+                                    ) : (
+                                      'Remove'
+                                    )}
+                                  </button>
+                                </td>
+                              </tr>
+                            ))
                         )}
                       </tbody>
                     </table>

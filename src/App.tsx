@@ -28,13 +28,13 @@ function AppRoutes() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
-           <Route path="/documents/view/:documentId" element={<PdfViewer />} />
-           <Route path="/my-docs" element={<MyDocs />} />
-           <Route path="/shared-docs" element={<SharedDocsPage />} />
-           <Route path="/documents/upload" element={<DocumentUpload />} />
-           <Route path="/documents/manage/:documentId" element={<DocumentManagePage />} />
-           <Route path="/requestedlogs" element={<Requestlogs />} />
-           <Route path="/adminpage" element={<AdminPage />} />
+        <Route path="/documents/view/:documentId" element={<PdfViewer />} />
+        <Route path="/my-docs" element={<MyDocs />} />
+        <Route path="/shared-docs" element={<SharedDocsPage />} />
+        <Route path="/documents/upload" element={<DocumentUpload />} />
+        <Route path="/documents/manage/:documentId" element={<DocumentManagePage />} />
+        <Route path="/requestedlogs" element={<Requestlogs />} />
+        <Route path="/adminpage" element={<AdminPage />} />
         {/* Add other routes here */}
       </Routes>
     </>

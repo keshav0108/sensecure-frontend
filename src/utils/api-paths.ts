@@ -26,6 +26,7 @@ export const DOCUMENT_PATHS = {
   
   // Dynamic paths that require document ID
   VIEW: (documentId: string) => `/v1/docs/${documentId}`,
+  DELETE: (documentId: string) => `/v1/docs/${documentId}`,
   ACCESS_LOG: (documentId: string) => `/v1/docs/${documentId}/access-log`,
   ACCESS_LIST: (documentId: string) => `/v1/docs/${documentId}/access-list`,
   ASSIGN: (documentId: string) => `/v1/docs/${documentId}/assign`,
@@ -34,6 +35,13 @@ export const DOCUMENT_PATHS = {
   DOWNLOAD_WATERMARKED: (documentId: string) => `/v1/docs/${documentId}/download-watermarked-decrypted`,
   SET_EXPIRATION: (documentId: string) => `/v1/docs/${documentId}/expiration`,
   VIEW_WATERMARKED: (documentId: string) => `/v1/docs/${documentId}/view-watermarked-pdf`,
+} as const;
+
+// Document Access Request related endpoints
+export const ACCESS_REQUEST_PATHS = {
+  CREATE: '/document-access-requests/request',
+  LIST_PENDING: '/document-access-requests/pending',
+  PROCESS: '/document-access-requests/process',
 } as const;
 
 // File conversion related endpoints
@@ -45,6 +53,14 @@ export const CONVERSION_PATHS = {
 // Admin related endpoints
 export const ADMIN_PATHS = {
   LOGS: '/api/admin/logs',
+} as const;
+
+// Organization related endpoints
+export const ORGANIZATION_PATHS = {
+  MY_ORGANIZATION: '/organizations/admin/my-organization',
+  ADD_USER: '/organizations/users',
+  DELETE_USER: (orgId: string, userId: string) => `/organizations/${orgId}/users/${userId}`,
+  MY_MEMBERSHIPS: '/organizations/my-memberships',
 } as const;
 
 // Helper function to get base URL

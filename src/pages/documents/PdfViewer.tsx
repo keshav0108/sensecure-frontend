@@ -4,6 +4,7 @@ import { GlobalWorkerOptions, getDocument } from 'pdfjs-dist';
 // import 'pdfjs-dist/web/pdf_viewer.css';
 import { authHelpers, withErrorHandling } from '../../helper/backend_helper';
 import { DOCUMENT_PATHS, getFullUrl } from '../../utils/api-paths';
+import { RequestAccessDialog } from '../../components/ui/RequestAccessDialog';
 
 // Set workerSrc for pdfjs (use the version you have installed)
 GlobalWorkerOptions.workerSrc = '//cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -16,6 +17,8 @@ const PdfViewer: React.FC = () => {
   const [pdf, setPdf] = useState<any>(null);
   const [pageNum, setPageNum] = useState(1);
   const [numPages, setNumPages] = useState(0);
+  const [showRequestAccess, setShowRequestAccess] = useState(false);
+  const [documentName, setDocumentName] = useState<string>('this document');
 
   // Auth state
   const [isAuthenticated, setIsAuthenticated] = useState(() => !!localStorage.getItem('access_token'));
@@ -87,6 +90,13 @@ const PdfViewer: React.FC = () => {
           localStorage.removeItem('access_token');
           localStorage.removeItem('user');
           setIsAuthenticated(false);
+          setLoading(false);
+          return;
+        }
+        if (response.status === 403) {
+          setShowRequestAccess(true);
+          const errorText = await response.text();
+          setError('Access denied: ' + errorText);
           setLoading(false);
           return;
         }
@@ -238,6 +248,10 @@ const PdfViewer: React.FC = () => {
     }
   };
 
+  const handleRequestSent = () => {
+    setError('Access request sent successfully. Waiting for document owner to approve your access request.');
+  };
+
   // Overlay for screenshot deterrence
   const overlayStyle: React.CSSProperties = {
     position: 'absolute',
@@ -384,6 +398,13 @@ const PdfViewer: React.FC = () => {
           </>
         )}
       </div>
+      <RequestAccessDialog
+        isOpen={showRequestAccess}
+        onClose={() => setShowRequestAccess(false)}
+        documentId={documentId || ''}
+        documentName={documentName}
+        onRequestSent={handleRequestSent}
+      />
     </div>
   );
 };

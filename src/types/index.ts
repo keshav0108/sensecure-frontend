@@ -30,8 +30,10 @@ export interface EncryptedData {
 }
 
 export interface DocumentAccessEntry {
-  user_id: string;
-  user_email: string;
+  user_id?: string;
+  user_email?: string;
+  organization_id?: string;
+  organization_name?: string;
   document_id: string;
   access_level: string;
   expires_at?: string;
@@ -51,4 +53,27 @@ export interface DocumentAccessLog {
   timestamp: string;
   success: boolean;
   reason?: string;
+}
+
+export interface DocumentAccessRequest {
+  id: string;
+  documentId: string;
+  requesterId: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  requestedAt: string;
+  document: Document;
+  requester: {
+    id: string;
+    email: string;
+    name: string;
+  };
+}
+
+export interface CreateAccessRequestPayload {
+  documentId: string;
+}
+
+export interface ProcessAccessRequestPayload {
+  requestId: string;
+  approve: boolean;
 } 

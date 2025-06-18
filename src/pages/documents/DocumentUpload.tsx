@@ -6,6 +6,11 @@ import CardWrapper from '../../components/CardWrapper';
 import { ChevronLeft, AlertCircle } from 'lucide-react';
 import { useUser } from '../../lib/context/UserContext';
 
+interface UploadResponse {
+  id: string;
+  fileName: string;
+}
+
 const DocumentUpload = () => {
   const navigate = useNavigate();
   const { user, isLoading } = useUser();
@@ -20,7 +25,7 @@ const DocumentUpload = () => {
     return <p className="text-center p-4">Loading or redirecting...</p>;
   }
 
-  const handleDocumentUploaded = (data: { id: string }) => {
+  const handleDocumentUploaded = (data: UploadResponse) => {
     console.log('Document uploaded on page:', data);
     alert('Document uploaded successfully! ID: ' + data.id);
   };
@@ -46,7 +51,7 @@ const DocumentUpload = () => {
       <CardWrapper>
         <div>
           <header>
-           <div
+            <div
               style={{
                 margin: '20px auto',
                 maxWidth: '920px',
@@ -57,13 +62,9 @@ const DocumentUpload = () => {
                 display: 'flex',
                 alignItems: 'flex-start',
                 gap: '12px',
-                // justifyContent: 'center',
               }}
             >
-              {/* Icon */}
               <AlertCircle className="text-[#3390FF] w-5 h-5 mt-1" />
-
-              {/* Text Content */}
               <div
                 style={{
                   color: '#404B69',
