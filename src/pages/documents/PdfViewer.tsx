@@ -1,21 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { GlobalWorkerOptions, getDocument } from 'pdfjs-dist';
 // import 'pdfjs-dist/web/pdf_viewer.css';
 import { authHelpers, withErrorHandling } from '../../helper/backend_helper';
 import { DOCUMENT_PATHS, getFullUrl } from '../../utils/api-paths';
+import { RequestAccessDialog } from '../../components/ui/RequestAccessDialog';
 
 // Set workerSrc for pdfjs (use the version you have installed)
 GlobalWorkerOptions.workerSrc = '//cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 const PdfViewer: React.FC = () => {
   const { documentId } = useParams<{ documentId: string }>();
-  const navigate = useNavigate();
+  // const navigate = useNavigate();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pdf, setPdf] = useState<any>(null);
   const [pageNum, setPageNum] = useState(1);
   const [numPages, setNumPages] = useState(0);
+  const [showRequestAccess, setShowRequestAccess] = useState(false);
+  const [documentName, setDocumentName] = useState<string>('this document');
 
   // Auth state
   const [isAuthenticated, setIsAuthenticated] = useState(() => !!localStorage.getItem('access_token'));
@@ -33,6 +36,8 @@ const PdfViewer: React.FC = () => {
       return null;
     }
   })();
+
+  const hasFetchedPdf = useRef(false);
 
   // Security: block right-click, print, save, PrintScreen
   useEffect(() => {
@@ -88,6 +93,13 @@ const PdfViewer: React.FC = () => {
           setLoading(false);
           return;
         }
+        if (response.status === 403) {
+          setShowRequestAccess(true);
+          const errorText = await response.text();
+          setError('Access denied: ' + errorText);
+          setLoading(false);
+          return;
+        }
         if (!response.ok) {
           setError('Failed to fetch PDF: ' + (await response.text()));
           setLoading(false);
@@ -122,8 +134,9 @@ const PdfViewer: React.FC = () => {
         setLoading(false);
       }
     };
-    if (isAuthenticated) {
+    if (isAuthenticated && !hasFetchedPdf.current) {
       fetchAndLoadPdf();
+      hasFetchedPdf.current = true;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [documentId, isAuthenticated]);
@@ -233,6 +246,10 @@ const PdfViewer: React.FC = () => {
     } finally {
       setFormLoading(false);
     }
+  };
+
+  const handleRequestSent = () => {
+    setError('Access request sent successfully. Waiting for document owner to approve your access request.');
   };
 
   // Overlay for screenshot deterrence
@@ -381,6 +398,13 @@ const PdfViewer: React.FC = () => {
           </>
         )}
       </div>
+      <RequestAccessDialog
+        isOpen={showRequestAccess}
+        onClose={() => setShowRequestAccess(false)}
+        documentId={documentId || ''}
+        documentName={documentName}
+        onRequestSent={handleRequestSent}
+      />
     </div>
   );
 };

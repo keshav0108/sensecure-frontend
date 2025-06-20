@@ -1,61 +1,42 @@
 import { useEffect, useState, useRef } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
-import Layout from '../../components/Layout';
-import { useUser } from '../../../components/useUser';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { ArrowLeft, CheckCircle2, XCircle, Loader2, ShieldAlert, Info } from 'lucide-react';
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
-import CardWrapper from '@/components/CardWrapper';
+import Layout from '../../../components/Layout';
+import { useUser } from '../../../lib/context/UserContext';
+import { Card, CardHeader, CardTitle, CardContent } from '../../../components/ui/card';
+import { Button } from '../../../components/ui/button';
+import { Loader2, ShieldAlert,ChevronLeft} from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '../../../components/ui/alert';
+import CardWrapper from '../../../components/CardWrapper';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
-import { withErrorHandling, documentHelpers, userHelpers, DocumentAccessEntry, DocumentAccessLog } from '@/helper/backend_helper';
+import { withErrorHandling, documentHelpers, getAuthHeaders } from '../../../helper/backend_helper';
+import type { DocumentAccessEntry } from '../../../types';
+import { getFullUrl, ORGANIZATION_PATHS } from '../../../utils/api-paths';
+
+interface Organization {
+  id: string;
+  name: string;
+}
 
 interface DocumentManagementDetails {
   id: string;
   name: string;
 }
 
-interface AccessLogEntry {
-  timestamp: string;
-  user_email: string | null;
-  ip_address: string | null;
-  user_agent: string | null;
-  success: boolean;
-  reason: string | null;
-}
-
-interface AccessListEntry {
-  user_id: string;
-  user_email: string;
-  document_id: string;
-  shared_email: string;
-  access_level: string;
-  encrypted_password: string;
-  expiration_date?: string;
-  expires_at?: string;
-  encrypted_doc_key_base64?: string; // made optional
-  users?: any[];                      // made optional
-}
-
-
 const DocumentManagePage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { documentId } = useParams();
-  const { user, loading: userLoading } = useUser();
+  const { user, isLoading: userLoading } = useUser();
 
   const [docDetails, setDocDetails] = useState<DocumentManagementDetails | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(true);
   const [detailsError, setDetailsError] = useState<string | null>(null);
 
-  // const [accessLogs, setAccessLogs] = useState<AccessLogEntry[]>([]);
   const [logsLoading, setLogsLoading] = useState(true);
   const [logsError, setLogsError] = useState<string | null>(null);
 
-  const [accessLogs, setAccessLogs] = useState<DocumentAccessLog[]>([]);
+  const [accessLogs, setAccessLogs] = useState<any[]>([]);
   const [accessList, setAccessList] = useState<DocumentAccessEntry[]>([]);
   const [addEmail, setAddEmail] = useState('');
   const [addLoading, setAddLoading] = useState(false);
@@ -70,6 +51,12 @@ const DocumentManagePage = () => {
   const [expirationLoading, setExpirationLoading] = useState(false);
   const [expirationError, setExpirationError] = useState<string | null>(null);
   const [expirationSuccess, setExpirationSuccess] = useState<string | null>(null);
+
+  // New state for organizations
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [selectedOrgs, setSelectedOrgs] = useState<string[]>([]);
+  const [orgsLoading, setOrgsLoading] = useState(false);
+  const [orgsError, setOrgsError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!userLoading && !user) {
@@ -92,17 +79,10 @@ const DocumentManagePage = () => {
           setDocDetails({ id: documentId, name: `Document ${documentId}` });
         }
   
-        // Access Logs
+        // Access Logs (new API)
         setLogsLoading(true);
-        const logs = await withErrorHandling(documentHelpers.getAccessLog(documentId));
-        setAccessLogs(
-          (logs || []).map((log) => ({
-            ...log,
-            reason: log.reason === null ? undefined : log.reason, // Normalize null to undefined
-          }))
-        );
-        
-
+        const logs = await withErrorHandling(documentHelpers.getAccessLogsV2(documentId));
+        setAccessLogs(logs || []);
       } catch (err: any) {
         console.error("Error fetching access logs:", err);
         setLogsError(err.message);
@@ -122,7 +102,9 @@ const DocumentManagePage = () => {
       // Expiration info
       try {
         setExpirationLoading(true);
-        const blob = await withErrorHandling(documentHelpers.viewDocument(documentId));
+        const doc = await withErrorHandling(documentHelpers.getDocumentDetails(documentId));
+        setExpiration(doc.expires_at || null);
+        setExpirationInput(doc.expires_at ? String(doc.expires_at).slice(0, 16) : '');
       } catch {
         setExpirationError('Could not fetch expiration info.');
       } finally {
@@ -132,7 +114,35 @@ const DocumentManagePage = () => {
   
     fetchData();
   }, [documentId, user]);
-  
+
+  // Fetch organizations
+  useEffect(() => {
+    const fetchOrganizations = async () => {
+      try {
+        setOrgsLoading(true);
+        const response = await fetch(getFullUrl(ORGANIZATION_PATHS.MY_MEMBERSHIPS), {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
+            'Content-Type': 'application/json',
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to fetch organizations');
+        }
+
+        const data = await response.json();
+        setOrganizations(data);
+      } catch (err) {
+        setOrgsError(err instanceof Error ? err.message : 'Failed to fetch organizations');
+      } finally {
+        setOrgsLoading(false);
+      }
+    };
+
+    fetchOrganizations();
+  }, []);
+
   const handleAddUser = async (e: React.FormEvent) => {
     e.preventDefault();
     setAddLoading(true);
@@ -143,64 +153,92 @@ const DocumentManagePage = () => {
       if (!documentId) {
         throw new Error('Document ID is missing.');
       }
+
+      // Prepare the request body
+      const requestBody = {
+        emails: addEmail ? [addEmail] : [],
+        organization_ids: selectedOrgs,
+        expires_at: addExpiresAt ? new Date(addExpiresAt).toISOString() : null
+      };
   
-      const userData = await withErrorHandling(userHelpers.getUserByEmail(addEmail));
-      if (!userData?.id) throw new Error('User not found.');
-  
-      await withErrorHandling(
-        documentHelpers.assignAccess(
-          documentId, // Now guaranteed to be a string
-          userData.id,
-          'viewer',
-          addExpiresAt ? new Date(addExpiresAt).toISOString() : undefined
-        )
+      const response = await fetch(
+        getFullUrl(`/v1/docs/${documentId}/share`),
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(requestBody),
+        }
       );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to share document');
+      }
   
-      setAddSuccess('User added to access list.');
+      setAddSuccess('Document shared successfully.');
       setAddEmail('');
+      setSelectedOrgs([]);
       setAddExpiresAt('');
       addInputRef.current?.focus();
+  
+      // Refresh access list
+      const accessList = await withErrorHandling(documentHelpers.getAccessList(documentId));
+      setAccessList(accessList || []);
     } catch (err: any) {
-      setAddError(err.message || 'Failed to add user.');
+      setAddError(err.message || 'Failed to share document.');
     } finally {
       setAddLoading(false);
     }
   };
     
-  const handleRemoveUser = async (userIdToRemove: string) => {
+  const handleRemoveUser = async (id: string) => {
     if (!documentId) {
       setRemoveError('Document ID is missing');
       return;
     }
   
-    setRemoveLoading(userIdToRemove);
+    setRemoveLoading(id);
     setRemoveError(null);
   
     try {
-      await withErrorHandling(documentHelpers.unassignAccess(documentId, userIdToRemove));
+      const response = await fetch(
+        getFullUrl(`/v1/docs/${documentId}/access/${id}`),
+        {
+          method: 'DELETE',
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to remove access');
+      }
+  
+      // Refresh access list after successful removal
+      const accessList = await withErrorHandling(documentHelpers.getAccessList(documentId as string));
+      setAccessList(accessList || []);
     } catch (err: any) {
-      setRemoveError(err.message || 'Failed to remove user.');
+      setRemoveError(err.message || 'Failed to remove access.');
     } finally {
       setRemoveLoading(null);
     }
   };
   
-  
   const handleUpdateExpiration = async (e: React.FormEvent) => {
     e.preventDefault();
-  
     if (!documentId) {
       setExpirationError('Document ID is missing.');
       return;
     }
-  
     setExpirationLoading(true);
     setExpirationError(null);
     setExpirationSuccess(null);
-  
     try {
       await withErrorHandling(
-        documentHelpers.setExpiration(
+        documentHelpers.updateDocumentExpiration(
           documentId,
           expirationInput ? new Date(expirationInput).toISOString() : ''
         )
@@ -214,7 +252,6 @@ const DocumentManagePage = () => {
     }
   };
   
-  
   if (userLoading || detailsLoading) {
     return (
       <Layout>
@@ -226,33 +263,44 @@ const DocumentManagePage = () => {
     );
   }
 
+  const isAddDisabled = addLoading || !addEmail.trim(); // already exists
+
+  const addButtonStyle = {
+    alignItems: 'right',
+    border: 'none',
+    borderRadius: '4px',
+    marginTop: '12px',
+    backgroundColor: isAddDisabled ? '#B7B7B7' : '#28a745',
+  };
+
+
   return (
+      
     <Layout>
-      <div className="min-h-screen bg-gray-50 py-10">
-        <div className="max-w-4xl mx-auto px-4">
+      <div className="">
+        <div className=" m-auto px-4">
           <CardWrapper>
-            <div style={{width: 20, height: 20, position: 'relative'}} onClick={() => navigate(-1)}>
-              <div style={{width: 16, height: 7.99, left: 13.99, top: 2, position: 'absolute', transform: 'rotate(90deg)', transformOrigin: 'top left', background: '#707070'}} />
-            </div>
-            <div style={{flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 8, display: 'inline-flex'}}>
-              <div style={{justifyContent: 'flex-start', alignItems: 'center', gap: 12, display: 'inline-flex'}}>
-                <div style={{justifyContent: 'center', display: 'flex', flexDirection: 'column', color: '#707070', fontSize: 20, fontWeight: '500', wordWrap: 'break-word'}}>Manage Documents</div>
-              </div>
-              <div style={{color: '#404B69', fontSize: 16, fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}}>Document ID:  <span className="font-mono text-xs bg-gray-100 px-2 py-1 rounded">{docDetails?.id}</span>
-                {detailsError && (
-                  <Alert variant="destructive" className="mb-6">
-                    <ShieldAlert className="h-4 w-4" />
-                    <AlertTitle>Error Loading Document Details</AlertTitle>
-                    <AlertDescription>{detailsError}</AlertDescription>
-                  </Alert>
-                )}
+            <div className="w-full flex p-[16px] justify-between items-center">
+                {/* Left-aligned heading */}
+                <div className="flex items-center gap-2">
+                  <span style={{width: 20, height: 20, position: 'relative'}}
+              onClick={() => navigate(-1)}
+              className="inline-flex items-center cursor-pointer"
+            >
+              <ChevronLeft style={{ color: '#707070' }} className="w-4 h-10" />
+            </span>
+                  <h1 className="text-xl font-semibold text-gray-800">Manage Documents</h1>
+                </div>
+                <div style={{color: '#404B69', fontSize: 16, fontWeight: '500', letterSpacing: 0.02, wordWrap: 'break-word'}}>Document ID:  <span style={{color:'red'}} className="text-xs px-1 font-bold">{docDetails?.id}</span>
               </div>
             </div>
           </CardWrapper>
+          <br />
 
-          <div className="grid grid-cols-1 gap-8">
+          <div className="grid grid-cols-1 gap-1">
+            {/* Access List Section */}
             <CardWrapper>
-              <Card className="shadow-lg rounded-lg border-0 w-full ">
+              <Card className="rounded-lg border-0 w-full ">
                 <CardHeader className=" rounded-t-lg py-[8px] flex flex-row items-center gap-2">
                   <div style={{justifyContent: 'center', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 18, fontWeight: '500', wordWrap: 'break-word'}}>Access List</div>
                 </CardHeader>
@@ -266,7 +314,6 @@ const DocumentManagePage = () => {
                             style={{marginRight:'32px',borderRadius: '4px'}}
                             ref={addInputRef}
                             type="email"
-                            required
                             placeholder="Enter here"
                             className="border w-[430px] h-[36px] border-gray-300 rounded px-[12px] py-2 flex-1 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                             value={addEmail}
@@ -286,9 +333,37 @@ const DocumentManagePage = () => {
                           />
                         </td>
                       </tr>
-                      <tr className='w-full'>
-                        <td></td>
-                        <td align="right"><Button type="submit" disabled={addLoading || !addEmail.trim()} size="sm" style={{alignItems:'right', border:'none', backgroundColor:'#B7B7B7', borderRadius:'4px', marginTop:'12px'}} className="w-[126px] h-[36px] fontWeight: '500' fontSize: 14 text-[white] px-[20px] py-[8px] br-0 sm:w-auto">{addLoading ? <Loader2 /> : 'Add'}</Button></td>
+                      <tr>
+                        <td>
+                          <label style={{justifyContent: 'center',marginBottom:'12px', textAlign: 'left', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 16, fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}}>Share with Organizations</label>
+                          <select
+                            multiple
+                            className="border w-[430px] h-[100px] border-gray-300 rounded px-[12px] py-2 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                            value={selectedOrgs}
+                            onChange={(e) => setSelectedOrgs(Array.from(e.target.selectedOptions, option => option.value))}
+                            disabled={addLoading || orgsLoading}
+                          >
+                            {organizations.map(org => (
+                              <option key={org.id} value={org.id}>{org.name}</option>
+                            ))}
+                          </select>
+                          {orgsLoading && <div className="text-sm text-gray-500 mt-1">Loading organizations...</div>}
+                          {orgsError && <div className="text-sm text-red-500 mt-1">{orgsError}</div>}
+                        </td>
+                        <td align="right" className="align-bottom">
+                          <Button 
+                            type="submit" 
+                            disabled={addLoading || (!addEmail && selectedOrgs.length === 0)} 
+                            size="sm" 
+                            style={{
+                              ...addButtonStyle,
+                              backgroundColor: (addLoading || (!addEmail && selectedOrgs.length === 0)) ? '#B7B7B7' : '#28a745'
+                            }} 
+                            className="w-[126px] h-[36px] fontWeight: '500' fontSize: 14 text-[white] px-[20px] py-[8px] br-0 sm:w-auto"
+                          >
+                            {addLoading ? <Loader2 /> : 'Share'}
+                          </Button>
+                        </td>
                       </tr>
                     </th>
                   </form>
@@ -305,55 +380,57 @@ const DocumentManagePage = () => {
                         </tr>
                       </thead>
                       <tbody>
-                        {accessList.length === 0 ? (
+                        {accessList.filter(entry => entry.user_id).length === 0 ? (
                           <tr className="border-t border-gray-300">
                             <td colSpan={4} className="text-center text-gray-400 py-4">
                               No users have access yet.
                             </td>
                           </tr>
                         ) : (
-                          accessList.map((entry, idx) => (
-                            <tr
-                              key={entry.user_id}
-                              className={`${
-                                idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'
-                              } border-b border-gray-300 text-[#707070]`}
-                            >
-                              <td style={{justifyContent: 'center', color: '#707070', fontSize: 14, fontWeight: '500', wordWrap: 'break-word'}} className="px-[16px] py-[8px] border-r border-gray-300 font-medium">
-                                {entry.user_email || 'Unknown'}
-                              </td>
-                              <td style={{justifyContent: 'center', color: '#707070', fontSize: 14, fontWeight: '500', wordWrap: 'break-word'}} className="px-[16px] py-[8px] border-r border-gray-300 text-xs font-mono">
-                                {entry.user_id}
-                              </td>
-                              <td style={{justifyContent: 'center', color: '#707070', fontSize: 14, fontWeight: '500', wordWrap: 'break-word'}} className="px-[16px] py-[8px] border-r border-gray-300 text-xs font-mono ">
-                                {entry.expires_at ? (
-                                  new Date(entry.expires_at).toLocaleString()
-                                ) : (
-                                  <span className="text-gray-400">No expiration</span>
-                                )}
-                              </td>
-                              <td className="px-[16px] py-2">
-                                <button
-                                  style={{
-                                    background: 'none',
-                                    border: 'none',
-                                    color: '#FD464E',
-                                    cursor: removeLoading === entry.user_id ? 'default' : 'pointer',
-                                    fontSize: '14px',
-                                  }}
-                                  disabled={removeLoading === entry.user_id}
-                                  onClick={() => handleRemoveUser(entry.user_id)}
-                                  title="Remove user from access list"
-                                >
-                                  {removeLoading === entry.user_id ? (
-                                    <Loader2 className="w-4 h-4 animate-spin" />
+                          accessList
+                            .filter(entry => entry.user_id) // Only show users
+                            .map((entry, idx) => (
+                              <tr
+                                key={entry.user_id}
+                                className={`${
+                                  idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'
+                                } border-b border-gray-300 text-[#707070]`}
+                              >
+                                <td style={{justifyContent: 'center', color: '#707070', fontSize: 14, fontWeight: '500', wordWrap: 'break-word'}} className="px-[16px] py-[8px] border-r border-gray-300 font-medium">
+                                  {entry.user_email || 'Unknown'}
+                                </td>
+                                <td style={{justifyContent: 'center', color: '#707070', fontSize: 14, fontWeight: '500', wordWrap: 'break-word'}} className="px-[16px] py-[8px] border-r border-gray-300 text-xs font-mono">
+                                  {entry.user_id}
+                                </td>
+                                <td style={{justifyContent: 'center', color: '#707070', fontSize: 14, fontWeight: '500', wordWrap: 'break-word'}} className="px-[16px] py-[8px] border-r border-gray-300 text-xs font-mono ">
+                                  {entry.expires_at ? (
+                                    new Date(entry.expires_at).toLocaleString()
                                   ) : (
-                                    'Remove'
+                                    <span className="text-gray-400">No expiration</span>
                                   )}
-                                </button>
-                              </td>
-                            </tr>
-                          ))
+                                </td>
+                                <td className="px-[16px] py-2">
+                                  <button
+                                    style={{
+                                      background: 'none',
+                                      border: 'none',
+                                      color: '#FD464E',
+                                      cursor: removeLoading === entry.user_id ? 'default' : 'pointer',
+                                      fontSize: '14px',
+                                    }}
+                                    disabled={removeLoading === entry.user_id}
+                                    onClick={() => handleRemoveUser(entry.user_id as string)}
+                                    title="Remove user access"
+                                  >
+                                    {removeLoading === entry.user_id ? (
+                                      <Loader2 className="w-4 h-4 animate-spin" />
+                                    ) : (
+                                      'Remove'
+                                    )}
+                                  </button>
+                                </td>
+                              </tr>
+                            ))
                         )}
                       </tbody>
                     </table>
@@ -365,8 +442,9 @@ const DocumentManagePage = () => {
 
             <br />
 
+            {/* Expiration Settings Section */}
             <CardWrapper>
-              <Card className="shadow-lg rounded-lg border-0 w-full border-gray-200">
+              <Card className=" rounded-lg border-0 w-full border-gray-200">
                 <CardHeader className="bg-yellow-50 rounded-t-lg flex flex-row items-center gap-2">
                   <div style={{justifyContent: 'center', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 18, fontWeight: '500', wordWrap: 'break-word'}} className='py-[8px]'>Expiration Settings</div>
                 </CardHeader>
@@ -393,9 +471,15 @@ const DocumentManagePage = () => {
                     <td></td>
                     <td align="right"><Button style={{alignItems:'right', border:'none', backgroundColor:'#46A04A', borderRadius:'4px'}} className="w-[152px] h-[36px] fontWeight: '500' fontSize: 14 text-[white] px-[20px] py-[8px] sm:w-auto" type="submit" disabled={expirationLoading} size="sm">{expirationLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Update Expiration'}</Button></td>
                   </form>
-                  {expiration && (
-                    <div className="mt-2 text-sm text-gray-700 text-center">Current Expiration: <span className="font-mono">{new Date(expiration).toLocaleString()}</span></div>
-                  )}                
+                  <div className="mt-2 text-sm text-gray-700 text-center" aria-live="polite">
+                    Current Expiration: {" "}
+                    <span className="font-mono">
+                      {expiration
+                        ? new Date(expiration).toLocaleString()
+                        : <span className="text-gray-400 italic">No expiration set</span>
+                      }
+                    </span>
+                  </div>
                   {expirationError && <Alert variant="destructive" className="mt-2"><AlertDescription>{expirationError}</AlertDescription></Alert>}
                   {expirationSuccess && <Alert variant="default" className="mt-2"><AlertDescription>{expirationSuccess}</AlertDescription></Alert>}
                 </CardContent>
@@ -404,8 +488,9 @@ const DocumentManagePage = () => {
 
             <br />
 
+            {/* IP Restrictions Section */}
             <CardWrapper>
-              <Card className="shadow-lg rounded-lg border-0 w-full border-gray-200">
+              <Card className="rounded-lg border-0 w-full border-gray-200">
                 <CardHeader className="bg-gray-50 rounded-t-lg flex flex-row items-center gap-2">                
                   <CardTitle style={{justifyContent: 'center', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 18, fontWeight: '500', wordWrap: 'break-word'}} className="text-xl py-[12px]">IP Restrictions</CardTitle>                
                 </CardHeader>
@@ -418,8 +503,9 @@ const DocumentManagePage = () => {
 
             <br />
 
+            {/* Access Logs Section */}
             <CardWrapper>
-              <Card className="shadow-lg rounded-lg border-0 w-full border-gray-200">
+              <Card className="rounded-lg border-0 w-full border-gray-200">
                 <CardHeader className="bg-gray-50 rounded-t-lg flex flex-row items-center gap-2">
                   <CardTitle style={{justifyContent: 'center', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 18, fontWeight: '500', wordWrap: 'break-word'}} className="text-xl py-[12px]">Access Logs</CardTitle>
                 </CardHeader>
@@ -443,41 +529,39 @@ const DocumentManagePage = () => {
                         <thead className="bg-[#EFEAF7] text-[#404B69] text-sm">
                           <tr className="border-b border-gray-300">
                             <th className="px-[16px] py-[8px] text-left border-r border-gray-300" style={{ color: '#404B69', fontSize: 14, fontWeight: '500', wordWrap: 'break-word' }}>Timestamp</th>
-                            <th className="px-[16px] py-[8px] text-left border-r border-gray-300" style={{ color: '#404B69', fontSize: 14, fontWeight: '500', wordWrap: 'break-word' }}>User</th>
-                            <th className="px-[16px] py-[8px] text-left border-r border-gray-300" style={{ color: '#404B69', fontSize: 14, fontWeight: '500', wordWrap: 'break-word' }}>IP Address</th>
+                            <th className="px-[16px] py-[8px] text-left border-r border-gray-300" style={{ color: '#404B69', fontSize: 14, fontWeight: '500', wordWrap: 'break-word' }}>User Email</th>
                             <th className="px-[16px] py-[8px] text-left border-r border-gray-300" style={{ color: '#404B69', fontSize: 14, fontWeight: '500', wordWrap: 'break-word' }}>Status</th>
-                            <th className="px-[16px] py-[8px] text-left" style={{ color: '#404B69', fontSize: 14, fontWeight: '500', wordWrap: 'break-word' }}>Reason</th>
+                            <th className="px-[16px] py-[8px] text-left" style={{ color: '#404B69', fontSize: 14, fontWeight: '500', wordWrap: 'break-word' }}>Log ID</th>
                           </tr>
                         </thead>
                         <tbody>
                           {accessLogs.map((log, index) => (
                             <tr
-                              key={index}
-                              className={`${
-                                index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
-                              } border-b border-gray-300 text-[#707070]`}
+                              key={log.id}
+                              className={`${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} border-b border-gray-300 text-[#707070]`}
                             >
                               <td className="px-[16px] py-[8px] border-r border-gray-300 text-xs font-mono">
-                                {new Date(log.timestamp).toLocaleString()}
-                              </td>
-                              <td className="px-[16px] py-[8px] border-r border-gray-300 text-xs">
-                                {log.user_email || 'N/A'}
+                                {log.createdAt ? new Date(log.createdAt).toLocaleString() : '-'}
                               </td>
                               <td className="px-[16px] py-[8px] border-r border-gray-300 text-xs font-mono">
-                                {log.ip_address || 'N/A'}
+                                {log.email || '-'}
                               </td>
-                              <td className="px-[16px] py-[8px] border-r border-gray-300 text-xs">
-                                {log.success ? (
-                                  <span style={{justifyContent: 'center', color: '#46A04A', fontSize: 14, fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}} className="inline-flex items-center gap-1 px-2 py-[2px] rounded text-xs">
-                                    <CheckCircle2 className="w-3 h-3" /> Success
-                                  </span>
-                                ) : (
-                                  <span className="inline-flex items-center gap-1 text-red-700 bg-red-50 border border-red-500 px-2 py-[2px] rounded text-xs">
-                                    <XCircle className="w-3 h-3" /> Failed
-                                  </span>
-                                )}
+                              <td className="px-[16px] py-[8px] border-r border-gray-300 text-xs font-mono">
+                                <span
+                                  className={
+                                    log.status === 'accessed'
+                                      ? 'text-green-600 font-semibold'
+                                      : log.status === 'denied'
+                                      ? 'text-red-600 font-semibold'
+                                      : 'text-gray-600'
+                                  }
+                                >
+                                  {log.status || '-'}
+                                </span>
                               </td>
-                              <td className="px-[16px] py-[8px] text-xs">{log.reason || '-'}</td>
+                              <td className="px-[16px] py-[8px] text-xs font-mono">
+                                {log.id}
+                              </td>
                             </tr>
                           ))}
                         </tbody>
@@ -494,4 +578,4 @@ const DocumentManagePage = () => {
   );
 };
 
-export default DocumentManagePage;
+export default DocumentManagePage; 

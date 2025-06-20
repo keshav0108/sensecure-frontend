@@ -1,4 +1,5 @@
 import { AUTH_PATHS, USER_PATHS, DOCUMENT_PATHS, CONVERSION_PATHS, ADMIN_PATHS, getFullUrl } from '../utils/api-paths';
+import type { DocumentAccessEntry } from '../types';
 
 // Types for request/response data
 export interface OtpRequest {
@@ -47,17 +48,6 @@ export interface DocumentAccessLog {
   timestamp: string;
   success: boolean;
   reason?: string;
-}
-
-export interface DocumentAccessEntry {
-  user_id: string;
-  user_email: string;
-  document_id: string;
-  shared_email: string;
-  access_level: string;
-  encrypted_password: string;
-  expiration_date?: string;
-  expires_at?: string;
 }
 
 
@@ -131,8 +121,53 @@ export const userHelpers = {
 
 // Document helpers
 export const documentHelpers = {
-  listDocuments: async (): Promise<DocumentMetadata[]> => {
-    const response = await fetch(DOCUMENT_PATHS.LIST, {
+  /**
+   * Fetches the list of documents for the authenticated user.
+   * Maps the API response to the Document type, handling missing fields gracefully.
+   * Throws an error if the token is missing or the API call fails.
+   */
+  listDocuments: async (): Promise<import('../types').Document[]> => {
+    // Get the access token from localStorage
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+      throw new Error('Authentication token is missing. Please log in again.');
+    }
+
+    // Build the request
+    const response = await fetch(
+      getFullUrl(DOCUMENT_PATHS.LIST),
+      {
+        method: 'GET',
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+      }
+    );
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Failed to fetch documents: ${errorText}`);
+    }
+
+    // Parse the response
+    const data = await response.json();
+    // Support both array and {data: array} API responses
+    const docs = Array.isArray(data) ? data : (data.data || data.documents || []);
+
+    // Map API fields to Document type
+    return docs.map((doc: any) => ({
+      id: doc.id,
+      name: doc.name || doc.id || 'Untitled',
+      type: doc.type || doc.original_mimetype || 'Unknown',
+      size: doc.size || 0,
+      created_at: doc.created_at || doc.createdAt || '',
+      updated_at: doc.updated_at || doc.updatedAt || doc.created_at || doc.createdAt || '',
+      owner_id: doc.creator_id || doc.owner_id || 'unknown-owner',
+      encrypted_data: doc.encrypted_blob || undefined,
+      shared_with: doc.shared_with || undefined,
+    }));
+  },
+
+  getMyDocuments: async (): Promise<DocumentMetadata[]> => {
+    const response = await fetch(DOCUMENT_PATHS.MY_DOCS, {
       method: 'GET',
       headers: { 'Content-Type': 'application/json' },
     });
@@ -140,7 +175,7 @@ export const documentHelpers = {
     return data.documents || [];
   },
 
-  getMyDocuments: async (): Promise<DocumentMetadata[]> => {
+  fetchDocuments: async (): Promise<DocumentMetadata[]> => {
     const response = await fetch(DOCUMENT_PATHS.MY_DOCS, {
       method: 'GET',
       headers: { 'Content-Type': 'application/json' },
@@ -185,13 +220,38 @@ export const documentHelpers = {
     return response.json();
   },
 
+  /**
+   * Fetches the access list for a document by ID.
+   * Maps the API response to DocumentAccessEntry type, using fallbacks for missing fields.
+   */
   getAccessList: async (documentId: string): Promise<DocumentAccessEntry[]> => {
-    const response = await fetch(DOCUMENT_PATHS.ACCESS_LIST(documentId), {
-      method: 'GET',
-      headers: { 'Content-Type': 'application/json' },
-    });
+    const token = localStorage.getItem('access_token');
+    if (!token) throw new Error('Authentication token is missing. Please log in again.');
+    const response = await fetch(
+      getFullUrl(`/v1/docs/${documentId}/share`),
+      {
+        method: 'GET',
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+      }
+    );
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Failed to fetch access list: ${errorText}`);
+    }
     const data = await response.json();
-    return data.accessList || [];
+    // Extract accessList from the response object
+    const accessList = Array.isArray(data.accessList) ? data.accessList : [];
+    // Map API fields to DocumentAccessEntry type
+    return accessList.map((entry: any) => ({
+      user_id: entry.userId || '',
+      user_email: entry.granted_to_user?.email || '',
+      document_id: entry.documentId || '',
+      access_level: entry.accessLevel || 'view',
+      expires_at: entry.expiresAt || undefined,
+      shared_access_id: entry.id || '',
+      shared_at: entry.createdAt || undefined,
+      shared_by_user_id: entry.sharedById || '',
+    }));
   },
 
   assignAccess: async (documentId: string, userId: string, accessLevel: string, expirationDate?: string): Promise<void> => {
@@ -245,6 +305,153 @@ export const documentHelpers = {
     });
     return response.blob();
   },
+
+  /**
+   * Fetches detailed info for a single document by ID.
+   * Maps the API response to the Document type, using fallbacks for missing fields.
+   */
+  getDocumentDetails: async (documentId: string): Promise<import('../types').Document> => {
+    const token = localStorage.getItem('access_token');
+    if (!token) throw new Error('Authentication token is missing. Please log in again.');
+    const response = await fetch(
+      getFullUrl(`/v1/docs/${documentId}`),
+      {
+        method: 'GET',
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+      }
+    );
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Failed to fetch document details: ${errorText}`);
+    }
+    return response.json();
+  },
+
+  updateDocumentExpiration: async (documentId: string, expires_at: string): Promise<void> => {
+    const token = localStorage.getItem('access_token');
+    if (!token) throw new Error('Authentication token is missing. Please log in again.');
+    const response = await fetch(
+      getFullUrl(`/v1/docs/${documentId}`),
+      {
+        method: 'PUT',
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ expires_at }),
+      }
+    );
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Failed to update document expiration: ${errorText}`);
+    }
+  },
+
+  addAccess: async (documentId: string, shareWithEmail: string, expires_at?: string): Promise<void> => {
+    const token = localStorage.getItem('access_token');
+    if (!token) throw new Error('Authentication token is missing. Please log in again.');
+    const response = await fetch(
+      getFullUrl(`/v1/docs/${documentId}/share`),
+      {
+        method: 'POST',
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          shareWithEmail,
+          ...(expires_at ? { expires_at } : {})
+        }),
+      }
+    );
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Failed to add user to access list: ${errorText}`);
+    }
+  },
+
+  removeAccess: async (documentId: string, sharedUserId: string): Promise<void> => {
+    const token = localStorage.getItem('access_token');
+    if (!token) throw new Error('Authentication token is missing. Please log in again.');
+    const response = await fetch(
+      getFullUrl(`/v1/docs/${documentId}/access/${sharedUserId}`),
+      {
+        method: 'DELETE',
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+      }
+    );
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Failed to remove user from access list: ${errorText}`);
+    }
+  },
+
+  uploadDocumentWithAccess: async (
+    file: File,
+    accessList: { email: string; expires_at: string | null }[]
+  ): Promise<any> => {
+    const token = localStorage.getItem('access_token');
+    if (!token) throw new Error('Authentication token is missing. Please log in again.');
+    const formData = new FormData();
+    formData.append('file', file);
+    // Ensure expires_at is always null if not set
+    const normalizedAccessList = accessList.map(entry => ({
+      email: entry.email,
+      expires_at: entry.expires_at ? entry.expires_at : null
+    }));
+    formData.append('accessList', JSON.stringify(normalizedAccessList));
+    const response = await fetch(
+      getFullUrl('/v1/docs/send-download'),
+      {
+        method: 'POST',
+        headers: getAuthHeaders(), // Don't set Content-Type, browser will set it for FormData
+        body: formData,
+      }
+    );
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Failed to upload document: ${errorText}`);
+    }
+    return response.json();
+  },
+
+  getAccessLogsV2: async (documentId: string) => {
+    const token = localStorage.getItem('access_token');
+    if (!token) throw new Error('Authentication token is missing. Please log in again.');
+    const response = await fetch(
+      getFullUrl(`/v1/docs/${documentId}/access-logs`),
+      {
+        method: 'GET',
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+      }
+    );
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Failed to fetch access logs: ${errorText}`);
+    }
+    const data = await response.json();
+    return Array.isArray(data.data) ? data.data : [];
+  },
+
+  /**
+   * Deletes a document by its ID.
+   * Returns true if successful, throws an error otherwise.
+   */
+  deleteDocument: async (documentId: string): Promise<boolean> => {
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+      throw new Error('Authentication token is missing. Please log in again.');
+    }
+
+    const response = await fetch(
+      getFullUrl(DOCUMENT_PATHS.DELETE(documentId)),
+      {
+        method: 'DELETE',
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+      }
+    );
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Failed to delete document: ${errorText}`);
+    }
+
+    return true;
+  },
 };
 
 // File conversion helpers
@@ -292,3 +499,10 @@ export const withErrorHandling = async <T>(promise: Promise<T>): Promise<T> => {
 
 // Usage example:
 // const document = await withErrorHandling(documentHelpers.viewDocument('123')); 
+
+export function getAuthHeaders(extraHeaders = {}) {
+  const token = localStorage.getItem('access_token');
+  return token
+    ? { ...extraHeaders, Authorization: `Bearer ${token}` }
+    : extraHeaders;
+}

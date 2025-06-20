@@ -5,10 +5,8 @@ import Layout from '../components/Layout';
 import { useUser } from '../lib/context/UserContext';
 import {
   Card,
-  CardHeader,
-  CardTitle,
   CardContent,
-} from '@/components/ui/card';
+} from '../components/ui/card';
 import {
   Table,
   TableHeader,
@@ -16,19 +14,20 @@ import {
   TableHead,
   TableBody,
   TableCell,
-} from '@/components/ui/table';
+} from '../components/ui/table';
 import {
   Alert,
   AlertDescription,
   AlertTitle,
-} from '@/components/ui/alert';
+} from '../components/ui/alert';
 import {
   FileText,
   AlertTriangle,
   FolderOpen,
-  Users,
+  ChevronLeft,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '../components/ui/button';
+import CardWrapper from '../components/CardWrapper';
 
 interface SharedDocument {
   id: string;
@@ -102,18 +101,27 @@ const SharedDocsPage = () => {
   return (
     <Layout>
       <Helmet>
-        <title>Shared With Me</title>
+        <title>Shared Docs</title>
       </Helmet>
 
-      <Card className="max-w-3xl w-full mx-auto shadow-2xl rounded-2xl border border-gray-200 bg-white/90 p-0 animate-fade-in mt-8 mb-8">
-        <CardHeader className="sticky top-0 z-10 bg-white/90 rounded-t-2xl border-b border-gray-100 flex flex-col gap-1 px-8 py-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Users className="w-7 h-7 text-indigo-500" />
-              <CardTitle className="text-2xl font-bold tracking-tight">Documents Shared With Me</CardTitle>
+      <Card className=" w-full rounded-2xl border-none ">
+        <CardWrapper>
+          <div className="w-full p-[10px] flex justify-between items-center">
+            <div className="flex items-center gap-2">
+              <span
+                onClick={() => navigate(-1)}
+                className="inline-flex items-center cursor-pointer"
+              >
+                <ChevronLeft style={{ color: '#707070' }} className="w-4 h-10" />
+              </span>
+              <h1 className="text-xl font-semibold text-gray-800">Shared Documents</h1>
             </div>
           </div>
-        </CardHeader>
+        </CardWrapper>
+
+        <br />
+
+        <CardWrapper>
         <CardContent className="px-0 py-0">
           <div className="overflow-x-auto">
             {loading ? (
@@ -212,6 +220,7 @@ const SharedDocsPage = () => {
             )}
           </div>
         </CardContent>
+        </CardWrapper>
       </Card>
     </Layout>
   );

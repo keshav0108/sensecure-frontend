@@ -2,18 +2,18 @@ import React, { useEffect, useState } from 'react';
 import Sidebar from './Sidebar';
 import { Card } from './ui/card';
 import { useUser } from '../lib/context/UserContext';
-import { Avatar, AvatarFallback } from './ui/avatar';
-import { Button } from './ui/button';
+// import { Avatar, AvatarFallback } from './ui/avatar';
+// import { Button } from './ui/button';
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '../components/ui/dropdown-menu';
-import { LogOut } from 'lucide-react';
+// import {
+//   DropdownMenu,
+//   DropdownMenuContent,
+//   DropdownMenuItem,
+//   DropdownMenuLabel,
+//   DropdownMenuSeparator,
+//   DropdownMenuTrigger,
+// } from '../components/ui/dropdown-menu';
+// import { LogOut } from 'lucide-react';
 
 const Layout = ({ children }: { children: React.ReactNode }) => {
   const { user, profile } = useUser();
@@ -30,26 +30,25 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
     }
   }, [profile?.org_name]);
 
-  const userName =
-    (profile && profile.name) ||
-    (user && user.email && user.email.split('@')[0]) ||
-    (user && user.email) ||
-    '';
+  // const userName =
+  //   (profile && profile.name) ||
+  //   (user && user.email && user.email.split('@')[0]) ||
+  //   (user && user.email) ||
+  //   '';
 
   // Dummy logout function - replace with your own auth logout logic if needed
-  const handleLogout = () => {
-    // e.g. clear tokens, redirect, etc.
-    alert('Logout clicked - implement your logout logic here.');
-  };
+  // const handleLogout = () => {
+  //   alert('Logout clicked - implement your logout logic here.');
+  // };
 
   return (
     <div className="min-h-screen flex bg-gradient-to-br from-slate-50 via-indigo-50 to-white">
-      <Sidebar />
-      <div style={{ background: '#F6F6F8' }} className="flex-1 flex flex-col min-h-screen">
+          <Sidebar />
+      <div style={{ background: '#F6F6F8', width:'800px' }} className="flex-1 flex flex-col min-h-screen">
         <Card className="rounded-none border-0 shadow-none bg-gradient-to-r from-indigo-600 to-indigo-500 text-white sticky top-0 z-30">
-          <header>
+          {/* <header>
             <nav className="container mx-auto px-6 py-3 flex justify-between items-center">
-              <div>{/* Placeholder for left content if any, or remove if truly empty */}</div>
+              <div></div>
               {user && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -85,7 +84,7 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
                 </DropdownMenu>
               )}
             </nav>
-          </header>
+          </header> */}
         </Card>
         <main className="flex-grow container mx-auto px-6 py-10 text-gray-800">
           <div className="space-y-8 divide-y divide-gray-200">{children}</div>
