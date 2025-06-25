@@ -65,6 +65,7 @@ export const ORGANIZATION_PATHS = {
 
 // Helper function to get base URL
 export const getBaseUrl = () =>  'https://sensecuredocs.senpiper.com/api';
+// export const getBaseUrl = () =>  'http://localhost:3001';
 
 // Helper function to get full URL for any API endpoint
 export const getFullUrl = (path: string) => `${getBaseUrl()}${path}`;

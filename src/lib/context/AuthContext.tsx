@@ -1,4 +1,3 @@
-
 import React, {
   createContext,
   useContext,
@@ -14,6 +13,7 @@ export interface AuthContextType {
   setUser: (user: any | null) => void;
   session: any | null;
   isLoading: boolean;
+  logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -21,6 +21,7 @@ const AuthContext = createContext<AuthContextType>({
   setUser: () => {},
   session: null,
   isLoading: true,
+  logout: () => {},
 });
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
@@ -41,6 +42,19 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     },
     [location.pathname, navigate]
   );
+
+  const logout = useCallback(() => {
+    // Clear localStorage
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('user');
+    
+    // Update state
+    setUser(null);
+    setSession(null);
+    
+    // Navigate to login
+    navigate('/login', { replace: true });
+  }, [navigate]);
 
   const checkInitialSession = useCallback(() => {
     const storedAccessToken = localStorage.getItem('access_token');
@@ -74,14 +88,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         if (!currentSession && location.pathname !== '/login') {
           console.log('No session, redirecting to login with from state');
           await safeNavigate('/login', { state: { from: location } });
-        } else if (currentSession && location.pathname === '/login') {
+        } else if (currentSession && (location.pathname === '/login' || location.pathname === '/')) {
           const fromPath = location.state?.from?.pathname;
-          if (fromPath && fromPath !== '/login') {
-            console.log(`Session found on login page, redirecting to original destination: ${fromPath}`);
+          if (fromPath && fromPath !== '/login' && fromPath !== '/') {
+            console.log(`Session found, redirecting to original destination: ${fromPath}`);
             await safeNavigate(fromPath);
           } else {
-            console.log('Session found on login page, redirecting to dashboard');
-            await safeNavigate('/dashboard');
+            console.log('Session found, redirecting to my-docs');
+            await safeNavigate('/my-docs');
           }
         }
       }
@@ -97,6 +111,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setUser,
     session,
     isLoading,
+    logout,
   };
 
   return (

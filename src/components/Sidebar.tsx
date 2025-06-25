@@ -2,8 +2,9 @@ import React from 'react'
 import { Link, useLocation } from 'react-router-dom'
 // import { useIsAdmin } from 'components/useIsAdmin'
 import { useIsAdmin } from '../components/ui/useIsAdmin'
+import { useAuth } from '../lib/context/AuthContext'
 import { Separator } from '../components/ui/separator'
-import { FileText, Upload } from 'lucide-react'
+import { FileText, Upload, LogOut } from 'lucide-react'
 import { Button } from '../components/ui/button'
 
 
@@ -21,7 +22,12 @@ interface SidebarProps {
 
 export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
   const isAdmin = useIsAdmin()
+  const { logout } = useAuth()
   const location = useLocation()
+
+  const handleLogout = () => {
+    logout()
+  }
 
   const navLinks = [
     // { label: 'Dashboard', href: '/dashboard', icon: FileText, section: 'main' }, // Removed Dashboard
@@ -42,84 +48,96 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
 
   return (
     <aside
-      style={{ width: '300px', background: '#F7FAFC' }}
-      className="flex flex-col w-64 min-h-screen bg-sidebar text-sidebar-foreground px-6 py-8 gap-4 shadow-xl sticky top-0 z-40"
+      className="w-80 h-screen bg-[#F7FAFC] text-sidebar-foreground px-6 py-8 shadow-xl fixed left-0 top-0 z-40 flex flex-col overflow-hidden"
     >
       {/* Logo at the top */}
-      <div className="flex justify-center items-center mb-8">
+      <div className="flex justify-center items-center mb-8 flex-shrink-0">
         <img
           src="/Sensecure_Horizontal Logo_SVG.svg"
           alt="Sensecure Logo"
-          className=" mt-[12px] h-16 w-[250px]"
+          className="mt-[12px] h-16 w-[250px]"
         />
       </div>
-      <nav style={{ width: '250px', margin:'auto'}} className="flex flex-col gap-5 ">
-        {navLinks.map((link) => {
-          const isActive =
-            location.pathname === link.href ||
-            (link.href !== '/' && location.pathname.startsWith(link.href))
-          return (
-            <Button
-              asChild
-              key={link.href}
-              variant={isActive ? 'secondary' : 'ghost'}
-              // className={`justify-start w-full px-[40px] py-[20px] rounded-lg font-medium text-base gap-3 transition-colors ${
-              //   isActive
-              //     ? 'bg-indigo-100 text-indigo-700'
-              //     : 'text-gray-700 hover:bg-indigo-50 hover:text-indigo-700'
-              // }`}
-              className={`justify-start w-full px-[40px] py-[20px] rounded-lg font-medium text-base gap-3 transition-colors ${isActive ? 'bg-indigo-100 text-indigo-700' : 'text-gray-700 hover:bg-indigo-50 hover:text-indigo-700'}`}
-            
-            >
-              <Link
-                to={link.href}
-                aria-current={isActive ? 'page' : undefined}
-                style={{
-                  color: '#404B69',
-                  fontSize: 20,
-                  fontWeight: '400',
-                  wordWrap: 'break-word',
-                  textDecoration: 'none',
-                }}
+      
+      {/* Navigation Links - Scrollable if needed */}
+      <div className="flex-1 overflow-y-auto">
+        <nav className="flex flex-col gap-5 w-[250px] mx-auto">
+          {navLinks.map((link) => {
+            const isActive =
+              location.pathname === link.href ||
+              (link.href !== '/' && location.pathname.startsWith(link.href))
+            return (
+              <Button
+                asChild
+                key={link.href}
+                variant={isActive ? 'secondary' : 'ghost'}
+                className={`justify-start w-full px-[40px] py-[20px] rounded-lg font-medium text-base gap-3 transition-colors ${isActive ? 'bg-indigo-100 text-indigo-700' : 'text-gray-700 hover:bg-indigo-50 hover:text-indigo-700'}`}
               >
-                <link.icon className="w-2 h-2 px-[10px]" /> {link.label}
-              </Link>
-            </Button>
-          )
-        })}
-      </nav>
-      {adminLinks.length > 0 && (
-        <>
-          <Separator className="my-6" />
-          <div className="mb-2 text-xs font-semibold text-sidebar-muted-foreground tracking-wider uppercase pl-1">
-            Admin
-          </div>
-          <nav className="flex flex-col gap-1">
-            {adminLinks.map((link) => {
-              const isActive =
-                location.pathname === link.href ||
-                (link.href !== '/' && location.pathname.startsWith(link.href))
-              return (
-                <Button
-                  asChild
-                  key={link.href}
-                  variant={isActive ? 'secondary' : 'ghost'}
-                  className={`justify-start w-full px-3 py-2 rounded-lg font-medium text-base gap-3 transition-colors ${
-                    isActive
-                      ? 'bg-indigo-100 text-indigo-700'
-                      : 'text-gray-700 hover:bg-indigo-50 hover:text-indigo-700'
-                  }`}
+                <Link
+                  to={link.href}
+                  aria-current={isActive ? 'page' : undefined}
+                  style={{
+                    color: '#404B69',
+                    fontSize: 20,
+                    fontWeight: '400',
+                    wordWrap: 'break-word',
+                    textDecoration: 'none',
+                  }}
                 >
-                  <Link to={link.href} aria-current={isActive ? 'page' : undefined}>
-                    <link.icon className="w-5 h-5" /> {link.label}
-                  </Link>
-                </Button>
-              )
-            })}
-          </nav>
-        </>
-      )}
-      <div className="flex-1" />
+                  <link.icon className="w-5 h-5 mr-3" /> {link.label}
+                </Link>
+              </Button>
+            )
+          })}
+        </nav>
+        
+        {adminLinks.length > 0 && (
+          <div className="mt-6">
+            <Separator className="my-6" />
+            <div className="mb-2 text-xs font-semibold text-sidebar-muted-foreground tracking-wider uppercase pl-1">
+              Admin
+            </div>
+            <nav className="flex flex-col gap-1">
+              {adminLinks.map((link) => {
+                const isActive =
+                  location.pathname === link.href ||
+                  (link.href !== '/' && location.pathname.startsWith(link.href))
+                return (
+                  <Button
+                    asChild
+                    key={link.href}
+                    variant={isActive ? 'secondary' : 'ghost'}
+                    className={`justify-start w-full px-3 py-2 rounded-lg font-medium text-base gap-3 transition-colors ${
+                      isActive
+                        ? 'bg-indigo-100 text-indigo-700'
+                        : 'text-gray-700 hover:bg-indigo-50 hover:text-indigo-700'
+                    }`}
+                  >
+                    <Link to={link.href} aria-current={isActive ? 'page' : undefined}>
+                      <link.icon className="w-5 h-5" /> {link.label}
+                    </Link>
+                  </Button>
+                )
+              })}
+            </nav>
+          </div>
+        )}
+      </div>
+      
+      {/* Logout Button - Fixed at bottom */}
+      <div className="flex-shrink-0 pt-4 border-t border-gray-200">
+        <Button
+          onClick={handleLogout}
+          variant="ghost"
+          className="justify-start w-full px-[40px] py-[20px] rounded-lg font-medium text-base gap-3 transition-colors text-red-600 hover:bg-red-50 hover:text-red-700"
+          aria-label="Logout"
+          tabIndex={0}
+        >
+          <LogOut className="w-5 h-5 mr-3" />
+          Logout
+        </Button>
+      </div>
+      
       {children}
     </aside>
   )
