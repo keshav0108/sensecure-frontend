@@ -1,5 +1,6 @@
 // src/App.tsx
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import ProtectedRoute from './components/ProtectedRoute';
 
 import { AuthProvider } from './lib/context/AuthContext';
 import { UserProvider } from './lib/context/UserContext';
@@ -17,24 +18,58 @@ import Requestlogs from './pages/Requestlogs';
 import AdminPage from './pages/AdminPage';
 // Add your other page imports...
 
-const publicPaths = ['/Login'];
-
 function AppRoutes() {
-  const location = useLocation();
-  const isPublicPath = publicPaths.includes(location.pathname);
 
   return (
     <>
       <Routes>
+        {/* Root route redirects to /my-docs */}
+        <Route path="/" element={<Navigate to="/my-docs" replace />} />
+        
+        {/* Public routes */}
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/documents/view/:documentId" element={<PdfViewer />} />
-        <Route path="/my-docs" element={<MyDocs />} />
-        <Route path="/shared-docs" element={<SharedDocsPage />} />
-        <Route path="/documents/upload" element={<DocumentUpload />} />
-        <Route path="/documents/manage/:documentId" element={<DocumentManagePage />} />
-        <Route path="/requestedlogs" element={<Requestlogs />} />
-        <Route path="/adminpage" element={<AdminPage />} />
+        
+        {/* Protected routes */}
+        <Route path="/dashboard" element={
+          <ProtectedRoute>
+            <DashboardPage />
+          </ProtectedRoute>
+        } />
+        <Route path="/documents/view/:documentId" element={
+          <ProtectedRoute>
+            <PdfViewer />
+          </ProtectedRoute>
+        } />
+        <Route path="/my-docs" element={
+          <ProtectedRoute>
+            <MyDocs />
+          </ProtectedRoute>
+        } />
+        <Route path="/shared-docs" element={
+          <ProtectedRoute>
+            <SharedDocsPage />
+          </ProtectedRoute>
+        } />
+        <Route path="/documents/upload" element={
+          <ProtectedRoute>
+            <DocumentUpload />
+          </ProtectedRoute>
+        } />
+        <Route path="/documents/manage/:documentId" element={
+          <ProtectedRoute>
+            <DocumentManagePage />
+          </ProtectedRoute>
+        } />
+        <Route path="/requestedlogs" element={
+          <ProtectedRoute>
+            <Requestlogs />
+          </ProtectedRoute>
+        } />
+        <Route path="/adminpage" element={
+          <ProtectedRoute>
+            <AdminPage />
+          </ProtectedRoute>
+        } />
         {/* Add other routes here */}
       </Routes>
     </>
