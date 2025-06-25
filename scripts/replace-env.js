@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 
 // Read the environment variable
-const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
+const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://sensecuredocs.senpiper.com/api';
 
 // Path to the PDF viewer HTML file
 const pdfViewerPath = path.join(__dirname, '../public/documents/pdf-viewer.html');
