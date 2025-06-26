@@ -46,12 +46,12 @@ const MyDocs = () => {
 
   return (
     <Layout>
-      <div className="container mx-auto px-4 ">
+      <div className="container">
         <CardWrapper>
-          <div className="w-full flex p-[10px] justify-between items-center">
+          <div className="w-full flex py-[5px] justify-between items-center">
             {/* Left-aligned heading */}
             <div className="flex items-center gap-2">
-              <FileText className="text-indigo-500 w-6 h-6" />
+              <FileText className="text-indigo-500 " />
               <h1 className="text-xl font-semibold text-gray-800">My Documents</h1>
             </div>
 

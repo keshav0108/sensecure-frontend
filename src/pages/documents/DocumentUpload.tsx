@@ -33,13 +33,13 @@ const DocumentUpload = () => {
   return (
     <Layout>
       <CardWrapper>
-        <div className="w-full p-[10px] flex justify-between items-center">
+        <div className="w-full py-[8px] flex justify-between items-center">
           <div className="flex items-center gap-2">
             <span
               onClick={() => navigate(-1)}
               className="inline-flex items-center cursor-pointer"
             >
-              <ChevronLeft style={{ color: '#707070' }} className="w-4 h-10" />
+              <ChevronLeft className='text-indigo-500'/>
             </span>
             <h1 className="text-xl font-semibold text-gray-800">Upload New Documents</h1>
           </div>

@@ -25,6 +25,7 @@ import {
   AlertTriangle,
   CheckCircle,
   XCircle,
+  File,
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import CardWrapper from '../components/CardWrapper';
@@ -106,9 +107,9 @@ const Requestlogs = () => {
 
       <Card className="w-full rounded-2xl border-none">
         <CardWrapper>
-          <div className="w-full flex p-[10px] justify-between items-center">
+          <div className="w-full flex py-[8px] flex justify-between items-center">
             <div className="flex items-center gap-2">
-              <FileText className="text-indigo-500 w-6 h-6" />
+              <File className="text-indigo-500 w-6 h-6" />
               <h1 className="text-xl font-semibold text-gray-800">Document Access Requests</h1>
             </div>
           </div>
