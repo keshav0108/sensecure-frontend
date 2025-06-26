@@ -48,7 +48,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ children }) => {
 
   return (
     <aside
-      className="w-80 h-screen bg-[#F7FAFC] text-sidebar-foreground px-6 py-8 shadow-xl fixed left-0 top-0 z-40 flex flex-col overflow-hidden"
+      // style={{ width: '300px', background: '#F7FAFC' }}
+      className="w-[300px] h-screen bg-[#F7FAFC] text-sidebar-foreground px-6 py-8 fixed left-0 top-0 z-40 flex flex-col overflow-hidden"
     >
       {/* Logo at the top */}
       <div className="flex justify-center items-center mb-8 flex-shrink-0">

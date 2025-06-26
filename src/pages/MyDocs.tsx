@@ -46,7 +46,7 @@ const MyDocs = () => {
 
   return (
     <Layout>
-      <div className="container mx-auto px-4 py-10">
+      <div className="container mx-auto px-4 ">
         <CardWrapper>
           <div className="w-full flex p-[10px] justify-between items-center">
             {/* Left-aligned heading */}

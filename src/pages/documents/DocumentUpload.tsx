@@ -90,11 +90,13 @@ const DocumentUpload = () => {
               </div>
             </div>
           </header>
-
-          <DocumentUploader
+          <div style={{margin:'auto'}}>
+            <DocumentUploader
             onUploadSuccess={handleDocumentUploaded}
             downloadHtmlAfterUpload={true}
-          />
+            />
+          </div>
+          
         </div>
       </CardWrapper>
     </Layout>

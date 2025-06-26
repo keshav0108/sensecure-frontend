@@ -6,7 +6,7 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50 to-white">
       <Sidebar />
-      <div className="ml-80 flex flex-col min-h-screen" style={{ background: '#F6F6F8' }}>
+      <div className="ml-[290px] flex flex-col min-h-screen" style={{ background: '#F6F6F8' }}>
         <main className="flex-grow container mx-auto px-6 py-10 text-gray-800">
           <div className="space-y-8 divide-y divide-gray-200">{children}</div>
         </main>

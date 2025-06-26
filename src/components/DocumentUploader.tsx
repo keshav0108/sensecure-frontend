@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, ChangeEvent, FormEvent, useEffect } from 'react';
-import { PDFDocument, StandardFonts, PageSizes } from 'pdf-lib';
+// import { PDFDocument, StandardFonts, PageSizes } from 'pdf-lib';
 import CardWrapper from './CardWrapper';
 // import { documentHelpers } from '../helper/backend_helper';
 // import { conversionHelpers } from '../helper/backend_helper';
@@ -32,96 +32,96 @@ interface DocumentUploaderProps {
 }
 
 // --- Conversion Functions ---
-async function convertImageToPdfClientSide(imageFile: File): Promise<Blob> {
-  return new Promise(async (resolve, reject) => {
-    try {
-      const reader = new FileReader();
-      reader.onload = async () => {
-        try {
-          const arrayBuffer = reader.result as ArrayBuffer;
-          const pdfDoc = await PDFDocument.create();
-          let embeddedImage;
-          if (imageFile.type === 'image/png') {
-            embeddedImage = await pdfDoc.embedPng(arrayBuffer);
-          } else if (imageFile.type === 'image/jpeg') {
-            embeddedImage = await pdfDoc.embedJpg(arrayBuffer);
-          } else {
-            return reject(new Error('Unsupported image type for PDF conversion.'));
-          }
-          const { width, height } = embeddedImage;
-          const page = pdfDoc.addPage([width, height]);
-          page.drawImage(embeddedImage, { x: 0, y: 0, width, height });
-          const pdfBytes = await pdfDoc.save();
-          resolve(new Blob([pdfBytes], { type: 'application/pdf' }));
-        } catch (err) {
-          reject(err);
-        }
-      };
-      reader.onerror = () => reject(reader.error);
-      reader.readAsArrayBuffer(imageFile);
-    } catch (err) {
-      reject(err);
-    }
-  });
-}
+// async function convertImageToPdfClientSide(imageFile: File): Promise<Blob> {
+//   return new Promise(async (resolve, reject) => {
+//     try {
+//       const reader = new FileReader();
+//       reader.onload = async () => {
+//         try {
+//           const arrayBuffer = reader.result as ArrayBuffer;
+//           const pdfDoc = await PDFDocument.create();
+//           let embeddedImage;
+//           if (imageFile.type === 'image/png') {
+//             embeddedImage = await pdfDoc.embedPng(arrayBuffer);
+//           } else if (imageFile.type === 'image/jpeg') {
+//             embeddedImage = await pdfDoc.embedJpg(arrayBuffer);
+//           } else {
+//             return reject(new Error('Unsupported image type for PDF conversion.'));
+//           }
+//           const { width, height } = embeddedImage;
+//           const page = pdfDoc.addPage([width, height]);
+//           page.drawImage(embeddedImage, { x: 0, y: 0, width, height });
+//           const pdfBytes = await pdfDoc.save();
+//           resolve(new Blob([pdfBytes], { type: 'application/pdf' }));
+//         } catch (err) {
+//           reject(err);
+//         }
+//       };
+//       reader.onerror = () => reject(reader.error);
+//       reader.readAsArrayBuffer(imageFile);
+//     } catch (err) {
+//       reject(err);
+//     }
+//   });
+// }
 
-async function convertTextToPdfClientSide(textFile: File): Promise<Blob> {
-  return new Promise(async (resolve, reject) => {
-    try {
-      const reader = new FileReader();
-      reader.onload = async () => {
-        try {
-          const text = reader.result as string;
-          const pdfDoc = await PDFDocument.create();
-          const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
-          const page = pdfDoc.addPage(PageSizes.A4);
-          const { width, height } = page.getSize();
-          const fontSize = 12;
-          const margin = 40;
-          const lineHeight = fontSize * 1.2;
-          let y = height - margin;
-          const lines = text.split('\n');
-          for (let line of lines) {
-            // Basic line wrapping
-            while (font.widthOfTextAtSize(line, fontSize) > width - 2 * margin) {
-              let fitLength = line.length;
-              while (font.widthOfTextAtSize(line.slice(0, fitLength), fontSize) > width - 2 * margin) {
-                fitLength--;
-              }
-              const toDraw = line.slice(0, fitLength);
-              page.drawText(toDraw, { x: margin, y, size: fontSize, font });
-              line = line.slice(fitLength);
-              y -= lineHeight;
-              if (y < margin) {
-                y = height - margin;
-                pdfDoc.addPage(PageSizes.A4);
-              }
-            }
-            page.drawText(line, { x: margin, y, size: fontSize, font });
-            y -= lineHeight;
-            if (y < margin) {
-              y = height - margin;
-              pdfDoc.addPage(PageSizes.A4);
-            }
-          }
-          const pdfBytes = await pdfDoc.save();
-          resolve(new Blob([pdfBytes], { type: 'application/pdf' }));
-        } catch (err) {
-          reject(err);
-        }
-      };
-      reader.onerror = () => reject(reader.error);
-      reader.readAsText(textFile);
-    } catch (err) {
-      reject(err);
-    }
-  });
-}
+// async function convertTextToPdfClientSide(textFile: File): Promise<Blob> {
+//   return new Promise(async (resolve, reject) => {
+//     try {
+//       const reader = new FileReader();
+//       reader.onload = async () => {
+//         try {
+//           const text = reader.result as string;
+//           const pdfDoc = await PDFDocument.create();
+//           const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+//           const page = pdfDoc.addPage(PageSizes.A4);
+//           const { width, height } = page.getSize();
+//           const fontSize = 12;
+//           const margin = 40;
+//           const lineHeight = fontSize * 1.2;
+//           let y = height - margin;
+//           const lines = text.split('\n');
+//           for (let line of lines) {
+//             // Basic line wrapping
+//             while (font.widthOfTextAtSize(line, fontSize) > width - 2 * margin) {
+//               let fitLength = line.length;
+//               while (font.widthOfTextAtSize(line.slice(0, fitLength), fontSize) > width - 2 * margin) {
+//                 fitLength--;
+//               }
+//               const toDraw = line.slice(0, fitLength);
+//               page.drawText(toDraw, { x: margin, y, size: fontSize, font });
+//               line = line.slice(fitLength);
+//               y -= lineHeight;
+//               if (y < margin) {
+//                 y = height - margin;
+//                 pdfDoc.addPage(PageSizes.A4);
+//               }
+//             }
+//             page.drawText(line, { x: margin, y, size: fontSize, font });
+//             y -= lineHeight;
+//             if (y < margin) {
+//               y = height - margin;
+//               pdfDoc.addPage(PageSizes.A4);
+//             }
+//           }
+//           const pdfBytes = await pdfDoc.save();
+//           resolve(new Blob([pdfBytes], { type: 'application/pdf' }));
+//         } catch (err) {
+//           reject(err);
+//         }
+//       };
+//       reader.onerror = () => reject(reader.error);
+//       reader.readAsText(textFile);
+//     } catch (err) {
+//       reject(err);
+//     }
+//   });
+// }
 
 const DocumentUploader: React.FC<DocumentUploaderProps> = ({ 
   onUploadSuccess, 
   onUploadError,
-  downloadHtmlAfterUpload = true 
+  // downloadHtmlAfterUpload = true                                                      
 }) => {
   const [documentName, setDocumentName] = useState<string>('');
   const [documentType, setDocumentType] = useState<string>('PDF');
@@ -366,11 +366,11 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
 
         <form onSubmit={handleSubmit} >
           <div className='w-full'>
-            <label style={{ marginBottom:'12px',justifyContent: 'center', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 16, fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}} htmlFor="documentName" className="block text-sm font-medium text-gray-700 mb-1">
+            <label style={{ marginBottom:'12px',justifyContent: 'center', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 16, fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}} htmlFor="documentName" className="block text-sm font-medium text-gray-700">
               Document Name
             </label>
             <input
-              style={{marginBottom:'12px',width:'930px', height: '100%', paddingLeft: 12, paddingRight: 12, paddingTop: 8, paddingBottom: 8, borderRadius: 4, outlineOffset: '-1px', justifyContent: 'flex-start', alignItems: 'center', gap: 10, display: 'inline-flex'}}
+              style={{marginBottom:'12px',width:'960px', height: '100%', paddingLeft: 12, paddingRight: 12, paddingTop: 8, paddingBottom: 8, borderRadius: 4, outlineOffset: '-1px', justifyContent: 'flex-start', alignItems: 'center', gap: 10, display: 'inline-flex'}}
               type="text"
               id="documentName"
               value={documentName}
@@ -484,19 +484,19 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
                   value={newAccessEmail}
                   onChange={e => setNewAccessEmail(e.target.value)}
                   placeholder="Add user by email"
-                  className="border w-[440px] h-[36px] border-gray-300 rounded px-[12px] flex-1"
-                  style={{marginBottom:'12px', minWidth: 180, borderRadius: '4px'}}
+                  className="border w-[400px] h-[36px] border-gray-300 rounded px-[12px] flex-1"
+                  style={{ minWidth: 180, borderRadius: '4px'}}
                   disabled={isLoading}
                 />
                 <input
                   type="datetime-local"
                   value={newAccessExpiresAt}
                   onChange={e => handleAccessExpiryDateChange(e.target.value)}
-                  className="border w-[440px] h-[36px] border-gray-300 rounded px-[12px] flex-1"
-                  style={{marginBottom:'12px', marginLeft:'8px', minWidth: 180, borderRadius: '4px'}}
+                  className="border w-[400px] h-[36px] border-gray-300 rounded px-[12px] flex-1"
+                  style={{ marginLeft:'8px', minWidth: 180, borderRadius: '4px'}}
                   disabled={isLoading}
                 />
-                <button
+                {/* <button
                   type="button"
                   onClick={handleAddAccess}
                   className="text-green-600 hover:text-green-800 text-xs px-2 border border-green-400 rounded"
@@ -504,15 +504,26 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
                   disabled={isLoading || !newAccessEmail}
                 >
                   Add User
+                </button> */}
+              </div>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleAddAccess}
+                  className="text-green-600 hover:text-green-800 text-xs px-2 border border-green-400 rounded"
+                  style={{height:'30px'}}
+                  disabled={isLoading || !newAccessEmail}
+                >
+                  Add User
                 </button>
               </div>
               {organizations.length > 0 && (
-                <div className="flex gap-2 items-center">
+                <><div className="flex gap-2 items-center mt-2">
                   <select
                     value={selectedOrg}
                     onChange={e => setSelectedOrg(e.target.value)}
-                    className="border w-[440px] h-[36px] border-gray-300 rounded px-[12px] flex-1"
-                    style={{marginBottom:'12px', minWidth: 180, borderRadius: '4px'}}
+                    className="border w-[400px] h-[36px] border-gray-300 rounded px-[12px] flex-1"
+                    style={{ minWidth: 180, borderRadius: '4px' }}
                     disabled={isLoading}
                   >
                     <option value="">Select an organization</option>
@@ -524,21 +535,21 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
                     type="datetime-local"
                     value={newAccessExpiresAt}
                     onChange={e => handleAccessExpiryDateChange(e.target.value)}
-                    className="border w-[440px] h-[36px] border-gray-300 rounded px-[12px] flex-1"
-                    style={{marginBottom:'12px', marginLeft:'8px', minWidth: 180, borderRadius: '4px'}}
-                    disabled={isLoading}
-                  />
-                  <button
-                    type="button"
-                    onClick={handleAddAccess}
-                    className="text-green-600 hover:text-green-800 text-xs px-2 border border-green-400 rounded"
-                    style={{marginLeft:'3px', height:'25px'}}
-                    disabled={isLoading || !selectedOrg}
-                  >
-                    Add Organization
-                  </button>
-                </div>
-              )}
+                    className="border w-[400px] h-[36px] border-gray-300 rounded px-[12px] flex-1"
+                    style={{ marginLeft: '8px', minWidth: 180, borderRadius: '4px' }}
+                    disabled={isLoading} />
+                </div><div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={handleAddAccess}
+                      className="text-green-600 hover:text-green-800 text-xs px-2 border border-green-400 rounded"
+                      style={{ height: '30px' }}
+                      disabled={isLoading || !selectedOrg}
+                    >
+                      Add Organization
+                    </button>
+                  </div></>
+                )} 
             </div>
             <div style={{fontSize:12, color:'red', marginBottom:'12px'}} className="text-xs text-gray-500">
               You can add multiple users or organizations to grant access. Leave expiration blank for no expiry.
@@ -584,7 +595,8 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
                 backgroundColor: '#F7FAFC',
                 marginBottom: '12px',
                 width: '930px',
-                height:'250px'
+                height:'250px',
+                margin:'auto'
               }}
             >
               {file ? (
