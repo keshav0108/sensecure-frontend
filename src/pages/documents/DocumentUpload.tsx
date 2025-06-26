@@ -53,9 +53,9 @@ const DocumentUpload = () => {
           <header>
             <div
               style={{
-                margin: '20px auto',
-                maxWidth: '920px',
-                padding: '12px 16px',
+                margin: '5px auto',
+                maxWidth: '960px',
+                padding: '8px 16px',
                 background: '#F3FCFD',
                 borderRadius: 5,
                 outline: '0.5px #54A9FF solid',
@@ -90,13 +90,11 @@ const DocumentUpload = () => {
               </div>
             </div>
           </header>
-          <div style={{margin:'auto'}}>
-            <DocumentUploader
+
+          <DocumentUploader
             onUploadSuccess={handleDocumentUploaded}
             downloadHtmlAfterUpload={true}
-            />
-          </div>
-          
+          />
         </div>
       </CardWrapper>
     </Layout>
