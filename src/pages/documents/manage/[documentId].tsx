@@ -4,7 +4,7 @@ import Layout from '../../../components/Layout';
 import { useUser } from '../../../lib/context/UserContext';
 import { Card, CardHeader, CardTitle, CardContent } from '../../../components/ui/card';
 import { Button } from '../../../components/ui/button';
-import { Loader2, ShieldAlert,ChevronLeft} from 'lucide-react';
+import { Loader2, ShieldAlert,ChevronLeft, AlertCircle} from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '../../../components/ui/alert';
 import CardWrapper from '../../../components/CardWrapper';
 import DatePicker from 'react-datepicker';
@@ -278,7 +278,7 @@ const DocumentManagePage = () => {
       
     <Layout>
       <div className="">
-        <div className=" m-auto px-4">
+        <div className=" m-auto">
           <CardWrapper>
             <div className="w-full flex p-[16px] justify-between items-center">
                 {/* Left-aligned heading */}
@@ -335,10 +335,10 @@ const DocumentManagePage = () => {
                       </tr>
                       <tr>
                         <td>
-                          <label style={{justifyContent: 'center',marginBottom:'12px', textAlign: 'left', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 16, fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}}>Share with Organizations</label>
+                          <label className='mt-[12px]' style={{justifyContent: 'center',marginBottom:'12px', textAlign: 'left', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 16, fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}}>Share with Organizations</label>
                           <select
                             multiple
-                            className="border w-[430px] h-[100px] border-gray-300 rounded px-[12px] py-2 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                            className="flex border w-[430px] h-[100px] border-gray-300 rounded px-[12px] py-2 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                             value={selectedOrgs}
                             onChange={(e) => setSelectedOrgs(Array.from(e.target.selectedOptions, option => option.value))}
                             disabled={addLoading || orgsLoading}
@@ -448,8 +448,8 @@ const DocumentManagePage = () => {
                 <CardHeader className="bg-yellow-50 rounded-t-lg flex flex-row items-center gap-2">
                   <div style={{justifyContent: 'center', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 18, fontWeight: '500', wordWrap: 'break-word'}} className='py-[8px]'>Expiration Settings</div>
                 </CardHeader>
-                <CardContent className="py-[8px] w-full">
-                  <div style={{ width:'930px', padding:'10px', background: '#F3FCFD', borderRadius: 5, outline: '0.50px #54A9FF solid', outlineOffset: '-0.50px', alignItems: 'center', display: 'inline-flex'}} >
+                <CardContent className=" p-0 py-[8px] w-full">
+                  {/* <div style={{ width:'930px', padding:'10px', background: '#F3FCFD', borderRadius: 5, outline: '0.50px #54A9FF solid', outlineOffset: '-0.50px', alignItems: 'center', display: 'inline-flex'}} >
                     <div className='px-[8px]' data-icons_all="Alert Filled" style={{width: 20, height: 20, position: 'relative'}}>
                       <div style={{width: 20, height: 20, left: 0, top: 0, position: 'absolute'}}>
                         <div style={{width: 20, height: 20, left: 0, top: 0, position: 'absolute'}} />
@@ -457,9 +457,15 @@ const DocumentManagePage = () => {
                       </div>
                     </div>
                     <div style={{flex: '1 1 0', justifyContent: 'center', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 14, fontWeight: '500', letterSpacing: 0.02, wordWrap: 'break-word'}}>If no expiration has been set, the document will not expire</div>
+                  </div> */}
+                  <div style={{margin: 'auto', width: '100%',padding: '8px',background: '#F3FCFD',borderRadius: 5,outline: '0.5px #54A9FF solid',display: 'inline-flex',alignItems: 'center',marginBottom:'10px'}}>
+                    <AlertCircle className="text-[#3390FF] w-5 h-5 mr-2" />
+                    <div style={{color: '#404B69',fontSize: 14,fontWeight: 500,letterSpacing: 0.02,wordWrap: 'break-word',display: 'flex',flexDirection: 'column',}}>
+                      If no expiration has been set, the document will not expire
+                    </div>
                   </div>
                   <form onSubmit={handleUpdateExpiration} className="flex py-[8px] flex-col sm:flex-row gap-2 items-left justify-center">
-                    <div style={{justifyContent: 'center', display: 'flex', marginBottom:'12px', flexDirection: 'column', color: '#404B69', fontSize: 16, fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}}>Date </div>
+                    <label style={{justifyContent: 'center', display: 'flex', marginBottom:'12px', flexDirection: 'column', color: '#404B69', fontSize: 16, fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}}>Date </label>
                     <input
                       type="datetime-local"
                       value={expirationInput}
@@ -467,9 +473,8 @@ const DocumentManagePage = () => {
                       className="border w-[430px] h-[36px] border-gray-300 rounded px-[12px] py-[8px] flex-1 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                       disabled={expirationLoading}
                       style={{ minWidth: 220, borderRadius: '4px',outline: '1px #8870C9 solid'}}
-                    />
-                    <td></td>
-                    <td align="right"><Button style={{alignItems:'right', border:'none', backgroundColor:'#46A04A', borderRadius:'4px'}} className="w-[152px] h-[36px] fontWeight: '500' fontSize: 14 text-[white] px-[20px] py-[8px] sm:w-auto" type="submit" disabled={expirationLoading} size="sm">{expirationLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Update Expiration'}</Button></td>
+                    />  
+                    <td align="right"><Button style={{alignItems:'right', border:'none', backgroundColor:'#46A04A', borderRadius:'4px'}} className="w-full h-[36px] fontWeight: '500' fontSize: 14 text-[white] px-[16px] py-[8px] sm:w-auto" type="submit" disabled={expirationLoading} size="sm">{expirationLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Update Expiration'}</Button></td>
                   </form>
                   <div className="mt-2 text-sm text-gray-700 text-center" aria-live="polite">
                     Current Expiration: {" "}
