@@ -7,6 +7,9 @@ import CardWrapper from './CardWrapper';
 // import { conversionHelpers } from '../helper/backend_helper';
 import { getFullUrl, ORGANIZATION_PATHS } from '../utils/api-paths';
 import { getAuthHeaders } from '../helper/backend_helper';
+import DatePicker from 'react-datepicker';
+import 'react-datepicker/dist/react-datepicker.css';
+import { AlertCircle, AlertCircleIcon, CheckCircle } from 'lucide-react';
 
 interface Organization {
   id: string;
@@ -135,6 +138,8 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
   const [newAccessExpiresAt, setNewAccessExpiresAt] = useState('');
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [selectedOrg, setSelectedOrg] = useState<string>('');
+  // const [error, setError] = useState('');
+
 
   // Helper function to validate ISO date string
   const isValidISODate = (dateString: string | null) => {
@@ -357,22 +362,29 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
   };
 
   return (
-    <div>
       <CardWrapper>
-        {/* <h2 className="text-2xl font-bold mb-6 text-gray-800">Upload New Document</h2> */}
-        
-        {error && <div className="mb-4 p-3 text-red-700 bg-red-100 border border-red-400 rounded-md">Error: {error}</div>}
-        {successMessage && <div className="mb-4 p-3 text-green-700 bg-green-100 border border-green-400 rounded-md">{successMessage}</div>}
+        <form className='w-[960px]' onSubmit={handleSubmit} >
+              {error && (
+                <div className="bg-red-100 border border-red-400 text-red-700 mt-0 mb-4 px-4 py-2 rounded text-sm flex items-start gap-2">
+                  <AlertCircleIcon className="text-red-500 w-5 h-5 mt-[2px]" />
+                  <span>{error}</span>
+                </div>
+              )}
+              {successMessage && (
+                <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-2 rounded text-sm flex items-start gap-2 mt-2">
+                  <CheckCircle className="text-green-500 w-5 h-5 mt-[2px]" />
+                  <span>{successMessage}</span>
+                </div>
+              )}
 
-        <form onSubmit={handleSubmit} >
           <div className='w-full'>
-            <label style={{ marginBottom:'12px',justifyContent: 'center', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 16, fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}} htmlFor="documentName" className="block text-sm font-medium text-gray-700">
+            <label style={{ marginBottom:'10px',justifyContent: 'center', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 16, fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}} htmlFor="documentName" className="block text-sm font-medium text-gray-700">
               Document Name
             </label>
             <input
-              style={{marginBottom:'12px',width:'960px', height: '100%', paddingLeft: 12, paddingRight: 12, paddingTop: 8, paddingBottom: 8, borderRadius: 4, outlineOffset: '-1px', justifyContent: 'flex-start', alignItems: 'center', gap: 10, display: 'inline-flex'}}
+              style={{marginBottom:'12px', height: '100%', paddingLeft: 12, paddingRight: 12, paddingTop: 8, paddingBottom: 8, borderRadius: 4, outlineOffset: '-1px', justifyContent: 'flex-start', alignItems: 'center', gap: 10, display: 'inline-flex'}}
               type="text"
-              id="documentName"
+              id="documentName" 
               value={documentName}
               onChange={(e) => setDocumentName(e.target.value)}
               placeholder="Enter document name"
@@ -382,37 +394,30 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
             />
           </div>
 
+            {/* Expiration */}
           <div className="flex gap-4 mb-4">
-            <div className="flex-1">
-              <label style={{
-                justifyContent: 'center',
-                marginBottom:'12px', 
-                textAlign: 'left', 
-                display: 'flex', 
-                flexDirection: 'column', 
-                color: '#404B69', 
-                fontSize: 16, 
-                fontWeight: '400', 
-                letterSpacing: 0.02, 
-                wordWrap: 'break-word'
-              }}>
+            <div className="flex-1 w-1/2">
+              <label style={{ justifyContent: 'center', marginBottom:'10px', textAlign: 'left', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 16, fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}}>
                 Expiration (optional)
               </label>
-              <input
-                type="datetime-local"
-                id="expiresAt"
-                value={expiresAt}
-                onChange={(e) => handleExpiryDateChange(e.target.value)}
-                className="border w-full h-[36px] border-gray-300 rounded px-[12px]"
-                style={{borderRadius: '4px'}}
+              <DatePicker
+                selected={expiresAt ? new Date(expiresAt) : null}
+                onChange={(date) => handleExpiryDateChange(date?.toISOString() || '')}
+                showTimeSelect
+                timeFormat="HH:mm"
+                timeIntervals={15}
+                dateFormat="yyyy-MM-dd HH:mm"
+                placeholderText="YYYY-MM-DD HH:MM"
+                className="border w-full h-[36px] border-gray-300 rounded px-[12px] flex-1"
+                wrapperClassName="datepicker-wrapper w-full"
                 disabled={isLoading}
               />
             </div>
 
-            <div className="flex-1">
+            <div className="flex-1 w-1/2">
               <label style={{
                 justifyContent: 'center',
-                marginBottom:'12px', 
+                marginBottom:'10px', 
                 textAlign: 'left', 
                 display: 'flex', 
                 flexDirection: 'column', 
@@ -435,22 +440,34 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
                 required
                 disabled={isLoading}
               />
+                {/* <input
+                type="datetime-local"
+                id="expiresAt"
+                value={expiresAt}
+                onChange={(e) => handleExpiryDateChange(e.target.value)}
+                className="border w-full h-[36px] border-gray-300 rounded px-[12px]"
+                style={{borderRadius: '4px'}}
+                disabled={isLoading}
+              /> */}
             </div>
           </div>
+          
 
+            {/* Grant Access to Users or Organizations*/}
           <div>
-            <label style={{justifyContent: 'center',marginBottom:'11px', textAlign: 'left', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 16  , fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}} htmlFor="documentFile" 
+            <label style={{justifyContent: 'center',marginBottom:'10px', textAlign: 'left', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 16  , fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}} htmlFor="documentFile" 
              className="block text-sm font-medium text-gray-700 mb-1">Grant Access to Users or Organizations (optional)</label>
             <div className="flex flex-col gap-2">
               {accessList.map((entry, idx) => (
-                <div key={idx} className="flex gap-2 items-center">
+                <div key={idx} className="flex flex-col gap-1">
+                <div className="flex gap-2 items-center">
                   {entry.email ? (
                     <input
                       type="email"
                       value={entry.email}
                       disabled
                       className="border w-[460px] h-[36px] border-gray-300 rounded px-[12px] py-2 flex-1"
-                      style={{marginBottom:'12px', minWidth: 180, borderRadius: '4px'}}
+                      style={{ marginBottom: '6px', minWidth: 180, borderRadius: '4px' }}
                     />
                   ) : (
                     <input
@@ -458,104 +475,136 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
                       value={organizations.find(org => org.id === entry.organizationId)?.name || 'Unknown Organization'}
                       disabled
                       className="border w-[460px] h-[36px] border-gray-300 rounded px-[12px] py-2 flex-1"
-                      style={{marginBottom:'12px', minWidth: 180, borderRadius: '4px'}}
+                      style={{ marginBottom: '6px', minWidth: 180, borderRadius: '4px' }}
                     />
                   )}
                   <input
                     type="datetime-local"
-                    value={entry.expiresAt || ''}
+                    value={
+                      entry.expiresAt
+                        ? new Date(entry.expiresAt).toISOString().slice(0, 16)
+                        : ''
+                    }
                     disabled
                     className="border w-[460px] h-[36px] border-gray-300 rounded px-[12px] flex-1"
-                    style={{marginBottom:'12px', minWidth: 180, borderRadius: '4px'}}
+                    style={{ marginBottom: '6px', minWidth: 180, borderRadius: '4px' }}
                   />
+                </div>
+                
+                <div className="flex justify-end">
                   <button
                     type="button"
                     onClick={() => setAccessList(list => list.filter((_, i) => i !== idx))}
-                    className="text-red-500 hover:text-red-700 text-xs px-2 py-1"
+                    className="text-red-600 h-[30px] text-xs px-2 border border-red-400 rounded"
                     aria-label="Remove access"
                   >
                     Remove
                   </button>
                 </div>
+              </div>
               ))}
               <div className="flex gap-2 items-center">
-                <input
+                 <div className="flex-1 w-1/2">
+                 <DatePicker
+                selected={newAccessExpiresAt ? new Date(newAccessExpiresAt) : null}
+                onChange={(date) => handleAccessExpiryDateChange(date?.toISOString() || '')}
+                showTimeSelect
+                timeFormat="HH:mm"
+                timeIntervals={15}
+                dateFormat="yyyy-MM-dd HH:mm"
+                placeholderText="YYYY-MM-DD HH:MM"
+                className="border w-full h-[36px] border-gray-300 rounded px-[12px] flex-1"
+                wrapperClassName="datepicker-wrapper w-full"
+                disabled={isLoading}
+              />
+              
+              </div>
+              <div className="flex-1 w-1/2">
+                  <input
                   type="email"
                   value={newAccessEmail}
                   onChange={e => setNewAccessEmail(e.target.value)}
                   placeholder="Add user by email"
-                  className="border w-[400px] h-[36px] border-gray-300 rounded px-[12px] flex-1"
+                  className="border w-full h-[36px] border-gray-300 rounded px-[12px]"
                   style={{ minWidth: 180, borderRadius: '4px'}}
                   disabled={isLoading}
                 />
-                <input
-                  type="datetime-local"
-                  value={newAccessExpiresAt}
-                  onChange={e => handleAccessExpiryDateChange(e.target.value)}
-                  className="border w-[400px] h-[36px] border-gray-300 rounded px-[12px] flex-1"
-                  style={{ marginLeft:'8px', minWidth: 180, borderRadius: '4px'}}
-                  disabled={isLoading}
-                />
-                {/* <button
-                  type="button"
-                  onClick={handleAddAccess}
-                  className="text-green-600 hover:text-green-800 text-xs px-2 border border-green-400 rounded"
-                  style={{marginLeft:'3px', height:'25px'}}
-                  disabled={isLoading || !newAccessEmail}
-                >
-                  Add User
-                </button> */}
+              </div>                
               </div>
+              {/* {error && (
+              <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded text-sm mt-2">
+                {error}
+              </div>
+              )} */}
               <div className="flex justify-end">
                 <button
                   type="button"
                   onClick={handleAddAccess}
-                  className="text-green-600 hover:text-green-800 text-xs px-2 border border-green-400 rounded"
-                  style={{height:'30px'}}
+                  className="text-green-600 h-[30px] hover:text-green-800 text-xs px-2 border border-green-400 rounded"
                   disabled={isLoading || !newAccessEmail}
                 >
                   Add User
                 </button>
               </div>
+
+              {/* Select organization  */}
               {organizations.length > 0 && (
-                <><div className="flex gap-2 items-center mt-2">
-                  <select
-                    value={selectedOrg}
-                    onChange={e => setSelectedOrg(e.target.value)}
-                    className="border w-[400px] h-[36px] border-gray-300 rounded px-[12px] flex-1"
-                    style={{ minWidth: 180, borderRadius: '4px' }}
-                    disabled={isLoading}
-                  >
-                    <option value="">Select an organization</option>
-                    {organizations.map(org => (
-                      <option key={org.id} value={org.id}>{org.name}</option>
-                    ))}
-                  </select>
-                  <input
+                <>
+                <div className="flex gap-2 items-center mt-2">
+                  <div className="flex-1 w-1/2">
+                      <select
+                          value={selectedOrg}
+                          onChange={e => setSelectedOrg(e.target.value)}
+                          className="border w-full h-[36px] border-gray-300 rounded px-[12px] flex-1"
+                          style={{ minWidth: 180, borderRadius: '4px' }}
+                          disabled={isLoading}
+                        >
+                          <option value="">Select an organization</option>
+                          {organizations.map(org => (
+                            <option key={org.id} value={org.id}>{org.name}</option>
+                          ))}
+                        </select>
+                  </div>
+                  <div className="flex-1 w-1/2">
+                        <DatePicker
+                          selected={newAccessExpiresAt ? new Date(newAccessExpiresAt) : null}
+                          onChange={(date) => handleAccessExpiryDateChange(date?.toISOString() || '')}
+                          showTimeSelect
+                          timeFormat="HH:mm"
+                          timeIntervals={15}
+                          dateFormat="yyyy-MM-dd HH:mm"
+                          placeholderText="YYYY-MM-DD HH:MM"
+                          className="border w-full h-[36px] border-gray-300 rounded px-[12px] flex-1"
+                          wrapperClassName="datepicker-wrapper w-full"
+                          disabled={isLoading}
+                        />
+                    {/* <input
                     type="datetime-local"
                     value={newAccessExpiresAt}
                     onChange={e => handleAccessExpiryDateChange(e.target.value)}
                     className="border w-[400px] h-[36px] border-gray-300 rounded px-[12px] flex-1"
                     style={{ marginLeft: '8px', minWidth: 180, borderRadius: '4px' }}
-                    disabled={isLoading} />
-                </div><div className="flex justify-end">
+                    disabled={isLoading} /> */}
+                  </div>
+                  </div>
+                  <div className="flex justify-end">
                     <button
                       type="button"
                       onClick={handleAddAccess}
-                      className="text-green-600 hover:text-green-800 text-xs px-2 border border-green-400 rounded"
-                      style={{ height: '30px' }}
+                      className="text-green-600 h-[30px] hover:text-green-800 text-xs px-2 border border-green-400 rounded"
                       disabled={isLoading || !selectedOrg}
                     >
                       Add Organization
                     </button>
-                  </div></>
+                  </div>
+                  </>
                 )} 
             </div>
             <div style={{fontSize:12, color:'red', marginBottom:'12px'}} className="text-xs text-gray-500">
               You can add multiple users or organizations to grant access. Leave expiration blank for no expiry.
             </div>
           </div>
-
+                
           <div>
             <label
               htmlFor="documentFile"
@@ -575,7 +624,7 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
             >
               Select Document File
             </label>
-
+              
             <div
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
@@ -656,7 +705,7 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
           </button>
         </form>
       </CardWrapper>
-    </div>
+    
   );
 };
 
