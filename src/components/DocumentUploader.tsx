@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, ChangeEvent, FormEvent, useEffect } from 'react';
+import React, { useState, ChangeEvent, FormEvent, useEffect, useRef } from 'react';
 // import { PDFDocument, StandardFonts, PageSizes } from 'pdf-lib';
 import CardWrapper from './CardWrapper';
 // import { documentHelpers } from '../helper/backend_helper';
@@ -138,7 +138,23 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
   const [newAccessExpiresAt, setNewAccessExpiresAt] = useState('');
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [selectedOrg, setSelectedOrg] = useState<string>('');
-  // const [error, setError] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+    // Auto-hide error message
+  useEffect(() => {
+    if (error) {
+      const timer = setTimeout(() => setError(null), 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [error]);
+
+  // Auto-hide success message
+  useEffect(() => {
+    if (successMessage) {
+      const timer = setTimeout(() => setSuccessMessage(null), 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [successMessage]);
 
 
   // Helper function to validate ISO date string
@@ -228,18 +244,20 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
     fetchOrganizations();
   }, []);
 
-  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    if (event.target.files && event.target.files[0]) {
-      const selectedFile = event.target.files[0];
-      setFile(selectedFile);
-      if (!documentName) {
-        setDocumentName(selectedFile.name.split('.').slice(0, -1).join('.') || 'Untitled Document');
+    const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+      const files = event.target.files;
+      if (files && files.length > 0) {
+        const selectedFile = files[0]; // You can loop over files if needed
+        setFile(selectedFile);
+        if (!documentName) {
+          setDocumentName(selectedFile.name.split('.').slice(0, -1).join('.') || 'Untitled Document');
+        }
+        setDocumentType(selectedFile.type || '');
+      } else {
+        setFile(null);
       }
-      setDocumentType(selectedFile.type || '');
-    } else {
-      setFile(null);
-    }
-  };
+    };
+
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -347,6 +365,7 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
 
       setSuccessMessage('Document uploaded and HTML loader downloaded!');
       setFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
       setAccessList([]);
       setNewAccessEmail('');
       setNewAccessExpiresAt('');
@@ -364,18 +383,18 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
   return (
       <CardWrapper>
         <form className='w-[960px]' onSubmit={handleSubmit} >
-              {error && (
+              {error ? (
                 <div className="bg-red-100 border border-red-400 text-red-700 mt-0 mb-4 px-4 py-2 rounded text-sm flex items-start gap-2">
                   <AlertCircleIcon className="text-red-500 w-5 h-5 mt-[2px]" />
                   <span>{error}</span>
                 </div>
-              )}
-              {successMessage && (
-                <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-2 rounded text-sm flex items-start gap-2 mt-2">
+              ) : successMessage ? (
+                <div className="bg-green-100 border border-green-400 text-green-700 mt-0 mb-4 px-4 py-2 rounded text-sm flex items-start gap-2">
                   <CheckCircle className="text-green-500 w-5 h-5 mt-[2px]" />
                   <span>{successMessage}</span>
                 </div>
-              )}
+              ) : null}
+
 
           <div className='w-full'>
             <label style={{ marginBottom:'10px',justifyContent: 'center', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 16, fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}} htmlFor="documentName" className="block text-sm font-medium text-gray-700">
@@ -685,6 +704,8 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
               id="documentFile"
               style={{ display: 'none' }}
               onChange={handleFileChange}
+              ref={fileInputRef} 
+              multiple 
               disabled={isLoading}
             />
           </div>
