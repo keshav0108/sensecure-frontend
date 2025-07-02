@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import Layout from '../components/Layout';
@@ -54,24 +54,24 @@ const Requestlogs = () => {
     }
   }, [user, userLoading, navigate]);
 
-  const fetchRequests = async () => {
-    if (user) {
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await documentService.getPendingAccessRequests();
-        setRequests(data);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to fetch access requests');
-      } finally {
-        setLoading(false);
-      }
+  const fetchRequests = useCallback(async () => {
+  if (user) {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await documentService.getPendingAccessRequests();
+      setRequests(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch access requests');
+    } finally {
+      setLoading(false);
     }
-  };
+  }
+}, [user]);
 
-  useEffect(() => {
-    fetchRequests();
-  }, [user]);
+useEffect(() => {
+  fetchRequests();
+}, [fetchRequests]);
 
   const handleProcessRequest = async (requestId: string, approve: boolean) => {
     try {
