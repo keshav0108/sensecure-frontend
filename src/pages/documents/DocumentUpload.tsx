@@ -5,6 +5,7 @@ import DocumentUploader from '../../components/DocumentUploader';
 import CardWrapper from '../../components/CardWrapper';
 import { ChevronLeft, AlertCircle } from 'lucide-react';
 import { useUser } from '../../lib/context/UserContext';
+import { Helmet } from 'react-helmet';
 
 interface UploadResponse {
   id: string;
@@ -32,6 +33,10 @@ const DocumentUpload = () => {
 
   return (
     <Layout>
+    <Helmet>
+      <link rel="icon" href="/Untitled design.svg" />
+        <title>Sensecure Docs</title>
+      </Helmet>
       <CardWrapper>
         <div className="w-full py-[8px] flex justify-between items-center">
           <div className="flex items-center gap-2">

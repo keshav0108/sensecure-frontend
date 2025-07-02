@@ -9,7 +9,7 @@ import { getFullUrl, ORGANIZATION_PATHS } from '../utils/api-paths';
 import { getAuthHeaders } from '../helper/backend_helper';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
-import { AlertCircle, AlertCircleIcon, CheckCircle } from 'lucide-react';
+import { AlertCircleIcon, CheckCircle } from 'lucide-react';
 
 interface Organization {
   id: string;
@@ -136,6 +136,7 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
   const [accessList, setAccessList] = useState<AccessEntry[]>([]);
   const [newAccessEmail, setNewAccessEmail] = useState('');
   const [newAccessExpiresAt, setNewAccessExpiresAt] = useState('');
+  const [newOrgAccessExpiresAt, setNewOrgAccessExpiresAt] = useState('');
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [selectedOrg, setSelectedOrg] = useState<string>('');
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -202,6 +203,15 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
       setError('Please enter a valid expiry date');
     }
   };
+  const handleOrgAccessExpiryDateChange = (date: string) => {
+    const isoDate = formatToISO(date);
+    if (isoDate) {
+      setNewOrgAccessExpiresAt(isoDate);
+    } else {
+      setNewOrgAccessExpiresAt('');
+      setError('Please enter a valid organization expiry date');
+    }
+  };
 
   const handleAddAccess = () => {
     if (newAccessEmail && !newAccessEmail.includes('@')) {
@@ -209,20 +219,24 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
       return;
     }
 
-    if (newAccessExpiresAt && !isValidISODate(newAccessExpiresAt)) {
+    const isUser = !!newAccessEmail;
+    const expiresAt = isUser ? newAccessExpiresAt : newOrgAccessExpiresAt;
+
+    if (expiresAt && !isValidISODate(expiresAt)) {
       setError('Please enter a valid expiry date');
       return;
     }
 
-    const newEntry: AccessEntry = {
-      ...(newAccessEmail ? { email: newAccessEmail } : {}),
-      ...(selectedOrg ? { organizationId: selectedOrg } : {}),
-      expiresAt: newAccessExpiresAt ? newAccessExpiresAt : null
-    };
+
+  const newEntry: AccessEntry = {
+    ...(isUser ? { email: newAccessEmail } : { organizationId: selectedOrg }),
+    expiresAt: expiresAt ? expiresAt : null
+  };
 
     setAccessList([...accessList, newEntry]);
     setNewAccessEmail('');
     setNewAccessExpiresAt('');
+    setNewOrgAccessExpiresAt('');
     setSelectedOrg('');
     setError(null);
   };
@@ -523,6 +537,17 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
               </div>
               ))}
               <div className="flex gap-2 items-center">
+                <div className="flex-1 w-1/2">
+                  <input
+                  type="email"
+                  value={newAccessEmail}
+                  onChange={e => setNewAccessEmail(e.target.value)}
+                  placeholder="Add user by email"
+                  className="border w-full h-[36px] border-gray-300 rounded px-[12px]"
+                  style={{ minWidth: 180, borderRadius: '4px'}}
+                  disabled={isLoading}
+                />
+              </div>
                  <div className="flex-1 w-1/2">
                  <DatePicker
                 selected={newAccessExpiresAt ? new Date(newAccessExpiresAt) : null}
@@ -536,25 +561,8 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
                 wrapperClassName="datepicker-wrapper w-full"
                 disabled={isLoading}
               />
-              
+              </div>          
               </div>
-              <div className="flex-1 w-1/2">
-                  <input
-                  type="email"
-                  value={newAccessEmail}
-                  onChange={e => setNewAccessEmail(e.target.value)}
-                  placeholder="Add user by email"
-                  className="border w-full h-[36px] border-gray-300 rounded px-[12px]"
-                  style={{ minWidth: 180, borderRadius: '4px'}}
-                  disabled={isLoading}
-                />
-              </div>                
-              </div>
-              {/* {error && (
-              <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded text-sm mt-2">
-                {error}
-              </div>
-              )} */}
               <div className="flex justify-end">
                 <button
                   type="button"
@@ -586,8 +594,8 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
                   </div>
                   <div className="flex-1 w-1/2">
                         <DatePicker
-                          selected={newAccessExpiresAt ? new Date(newAccessExpiresAt) : null}
-                          onChange={(date) => handleAccessExpiryDateChange(date?.toISOString() || '')}
+                          selected={newOrgAccessExpiresAt ? new Date(newOrgAccessExpiresAt) : null}
+                          onChange={(date) => handleOrgAccessExpiryDateChange(date?.toISOString() || '')}
                           showTimeSelect
                           timeFormat="HH:mm"
                           timeIntervals={15}

@@ -5,6 +5,7 @@ import CardWrapper from '../components/CardWrapper';
 import { FileText, FolderOpen, Loader2, Trash2 } from 'lucide-react';
 import { Document } from '../types';
 import { documentHelpers } from '../helper/backend_helper';
+// import { Helmet } from 'react-helmet';
 
 type TabType = 'active' | 'deleted';
 
@@ -136,12 +137,12 @@ const MyDocs = () => {
                 </Link>
                 {activeTab === 'active' && (
                   <>
-                    <Link
+                    {/* <Link
                       to={`/documents/${doc.id}/share`}
                       className="text-xs px-3 py-1 bg-green-100 text-green-700 hover:bg-green-200 rounded-md"
                     >
                       Share
-                    </Link>
+                    </Link> */}
                     <button
                       onClick={() => handleDelete(doc.id)}
                       disabled={deletingIds.includes(doc.id)}
@@ -173,6 +174,9 @@ const MyDocs = () => {
 
   return (
     <Layout>
+      {/* <Helmet>
+        <title>Sensecure Docs</title>
+      </Helmet> */}
       <div className="container">
         <CardWrapper>
           <div className="w-full flex py-[5px] justify-between items-center">

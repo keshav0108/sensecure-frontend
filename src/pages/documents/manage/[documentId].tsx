@@ -12,6 +12,7 @@ import 'react-datepicker/dist/react-datepicker.css';
 import { withErrorHandling, documentHelpers, getAuthHeaders } from '../../../helper/backend_helper';
 import type { DocumentAccessEntry } from '../../../types';
 import { getFullUrl, ORGANIZATION_PATHS } from '../../../utils/api-paths';
+import { Helmet } from 'react-helmet';
 
 interface Organization {
   id: string;
@@ -31,7 +32,7 @@ const DocumentManagePage = () => {
 
   const [docDetails, setDocDetails] = useState<DocumentManagementDetails | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(true);
-  const [detailsError, setDetailsError] = useState<string | null>(null);
+  const [, setDetailsError] = useState<string | null>(null);
 
   const [logsLoading, setLogsLoading] = useState(true);
   const [logsError, setLogsError] = useState<string | null>(null);
@@ -277,6 +278,14 @@ const DocumentManagePage = () => {
   return (
       
     <Layout>
+      {/* <Helmet>
+        <link rel="icon" href="Untitled design.svg" />
+        <title>Sensecure Docs</title>
+      </Helmet> */}
+       <Helmet>
+        <title>Sensecure Docs</title>
+        <link rel="icon" href="/Untitled design.svg" />
+      </Helmet>
       <div className="">
         <div className=" m-auto">
           <CardWrapper>

@@ -101,9 +101,9 @@ const Requestlogs = () => {
 
   return (
     <Layout>
-      <Helmet>
-        <title>Access Requests</title>
-      </Helmet>
+      {/* <Helmet>
+        <title>Sensecure Docs</title>
+      </Helmet> */}
 
       <Card className="w-full rounded-2xl border-none">
         <CardWrapper>

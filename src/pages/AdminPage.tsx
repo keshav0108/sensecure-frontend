@@ -19,9 +19,7 @@ import {
 } from '../components/ui/alert';
 import {
   AlertTriangle,
-  FolderOpen,
   Trash2,
-  UserCircle,
   Loader2,
   Plus
 } from 'lucide-react';
@@ -182,9 +180,10 @@ const AdminPage = () => {
   if (userLoading || (!user && !error && loading)) {
     return (
       <Layout>
-        <Helmet>
-          <title>Loading Organization Data...</title>
-        </Helmet>
+      <Helmet>
+        <link rel="icon" href="/Untitled design.svg" />
+        <title>Sensecure Docs</title>
+      </Helmet>
         <div className="max-w-3xl w-full mx-auto px-4 py-8 text-center">
           <div className="flex items-center justify-center">
             <Loader2 className="w-6 h-6 animate-spin mr-2" />
@@ -197,9 +196,9 @@ const AdminPage = () => {
 
   return (
     <Layout>
-      <Helmet>
-        <title>Organization Management</title>
-      </Helmet>
+      {/* <Helmet>
+        <title>Sensecure Docs</title>
+      </Helmet> */}
 
       <div className="max-w-6xl mx-auto px-4 py-8">
         <CardWrapper>
