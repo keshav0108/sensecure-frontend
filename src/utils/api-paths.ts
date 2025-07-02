@@ -18,6 +18,7 @@ export const USER_PATHS = {
 // Document related endpoints
 export const DOCUMENT_PATHS = {
   LIST: '/v1/docs',
+  LIST_DELETED: '/v1/docs/deleted',
   UPLOAD: '/api/documents/upload',
   MY_DOCS: '/api/my-docs',
   SHARED_WITH_ME: '/api/documents/shared-with-me',

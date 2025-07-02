@@ -166,6 +166,51 @@ export const documentHelpers = {
     }));
   },
 
+  /**
+   * Fetches the list of deleted documents for the authenticated user.
+   * Maps the API response to the Document type, handling missing fields gracefully.
+   * Throws an error if the token is missing or the API call fails.
+   */
+  listDeletedDocuments: async (): Promise<import('../types').Document[]> => {
+    // Get the access token from localStorage
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+      throw new Error('Authentication token is missing. Please log in again.');
+    }
+
+    // Build the request
+    const response = await fetch(
+      getFullUrl(DOCUMENT_PATHS.LIST_DELETED),
+      {
+        method: 'GET',
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+      }
+    );
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Failed to fetch deleted documents: ${errorText}`);
+    }
+
+    // Parse the response
+    const data = await response.json();
+    // Support both array and {data: array} API responses
+    const docs = Array.isArray(data) ? data : (data.data || data.documents || []);
+
+    // Map API fields to Document type
+    return docs.map((doc: any) => ({
+      id: doc.id,
+      name: doc.name || doc.id || 'Untitled',
+      type: doc.type || doc.original_mimetype || 'Unknown',
+      size: doc.size || 0,
+      created_at: doc.created_at || doc.createdAt || '',
+      updated_at: doc.updated_at || doc.updatedAt || doc.created_at || doc.createdAt || '',
+      owner_id: doc.creator_id || doc.owner_id || 'unknown-owner',
+      encrypted_data: doc.encrypted_blob || undefined,
+      shared_with: doc.shared_with || undefined,
+    }));
+  },
+
   getMyDocuments: async (): Promise<DocumentMetadata[]> => {
     const response = await fetch(DOCUMENT_PATHS.MY_DOCS, {
       method: 'GET',
