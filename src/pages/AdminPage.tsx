@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import Layout from '../components/Layout';
@@ -26,6 +26,7 @@ import {
 import { Button } from '../components/ui/button';
 import CardWrapper from '../components/CardWrapper';
 import { getFullUrl, ORGANIZATION_PATHS } from '../utils/api-paths';
+import { DocumentService } from '../services/documentService';
 
 // Updated interfaces to match the API response
 interface OrganizationMember {
@@ -57,6 +58,28 @@ const AdminPage = () => {
   const [newUserEmail, setNewUserEmail] = useState('');
   const [retryCount, setRetryCount] = useState(0);
   const [actionInProgress, setActionInProgress] = useState(false);
+
+  // --- Organization Domain Management State ---
+  const [domains, setDomains] = useState<string[]>([]);
+  const [domainLoading, setDomainLoading] = useState(false);
+  const [domainError, setDomainError] = useState<string | null>(null);
+  const [domainSuccess, setDomainSuccess] = useState<string | null>(null);
+  const [newDomain, setNewDomain] = useState('');
+  const [domainAction, setDomainAction] = useState<'add' | 'remove' | null>(null);
+  const [domainToRemove, setDomainToRemove] = useState<string | null>(null);
+  const documentService = new DocumentService();
+
+  // --- Organization Member Management State ---
+  const [members, setMembers] = useState<OrganizationMember[]>([]);
+  const [membersLoading, setMembersLoading] = useState(false);
+  const [membersError, setMembersError] = useState<string | null>(null);
+  const [membersSuccess, setMembersSuccess] = useState<string | null>(null);
+  const [memberAction, setMemberAction] = useState<'add' | 'remove' | null>(null);
+  const [memberToRemove, setMemberToRemove] = useState<OrganizationMember | null>(null);
+  const [addMemberEmail, setAddMemberEmail] = useState('');
+  const [addMemberModal, setAddMemberModal] = useState(false);
+
+  const pollingRef = useRef<NodeJS.Timeout | null>(null);
 
   const fetchOrganization = useCallback(async () => {
     if (!user) return;
@@ -97,6 +120,38 @@ const AdminPage = () => {
     }
   }, [user, navigate, retryCount]);
 
+  // --- Fetch Domains ---
+  const fetchDomains = useCallback(async () => {
+    if (!organization) return;
+    setDomainLoading(true);
+    setDomainError(null);
+    setDomainSuccess(null);
+    try {
+      const result = await documentService.listOrganizationDomains(organization.id);
+      setDomains(result);
+    } catch (err) {
+      setDomainError(err instanceof Error ? err.message : 'Failed to fetch domains');
+    } finally {
+      setDomainLoading(false);
+    }
+  }, [organization]);
+
+  // --- Fetch Members ---
+  const fetchMembers = useCallback(async () => {
+    if (!organization) return;
+    setMembersLoading(true);
+    setMembersError(null);
+    setMembersSuccess(null);
+    try {
+      const result = await documentService.listOrganizationMembers(organization.id);
+      setMembers(result);
+    } catch (err) {
+      setMembersError(err instanceof Error ? err.message : 'Failed to fetch members');
+    } finally {
+      setMembersLoading(false);
+    }
+  }, [organization]);
+
   useEffect(() => {
     const controller = new AbortController();
     fetchOrganization();
@@ -108,6 +163,20 @@ const AdminPage = () => {
       navigate('/login');
     }
   }, [user, userLoading, navigate]);
+
+  // --- Real-time polling for domains and members ---
+  useEffect(() => {
+    if (!organization) return;
+    // Clear any existing interval
+    if (pollingRef.current) clearInterval(pollingRef.current);
+    pollingRef.current = setInterval(() => {
+      fetchDomains();
+      fetchMembers();
+    }, 10000); // 10 seconds
+    return () => {
+      if (pollingRef.current) clearInterval(pollingRef.current);
+    };
+  }, [organization, fetchDomains, fetchMembers]);
 
   const handleAddUser = async () => {
     if (!organization || !newUserEmail.trim() || actionInProgress) return;
@@ -177,6 +246,83 @@ const AdminPage = () => {
     }
   };
 
+  // --- Add Domain ---
+  const handleAddDomain = async () => {
+    if (!organization || !newDomain.trim() || domainLoading) return;
+    setDomainAction('add');
+    setDomainError(null);
+    setDomainSuccess(null);
+    try {
+      await documentService.addOrganizationDomain(organization.id, newDomain.trim());
+      setNewDomain('');
+      setDomainSuccess('Domain added successfully.');
+      await fetchDomains();
+    } catch (err) {
+      setDomainError(err instanceof Error ? err.message : 'Failed to add domain');
+    } finally {
+      setDomainAction(null);
+      setTimeout(() => setDomainSuccess(null), 3000);
+    }
+  };
+
+  // --- Remove Domain ---
+  const handleRemoveDomain = async () => {
+    if (!organization || !domainToRemove || domainLoading) return;
+    setDomainAction('remove');
+    setDomainError(null);
+    setDomainSuccess(null);
+    try {
+      await documentService.removeOrganizationDomain(organization.id, domainToRemove);
+      setDomainToRemove(null);
+      setDomainSuccess('Domain removed successfully.');
+      await fetchDomains();
+    } catch (err) {
+      setDomainError(err instanceof Error ? err.message : 'Failed to remove domain');
+    } finally {
+      setDomainAction(null);
+      setTimeout(() => setDomainSuccess(null), 3000);
+    }
+  };
+
+  // --- Add Member ---
+  const handleAddMember = async () => {
+    if (!organization || !addMemberEmail.trim() || membersLoading) return;
+    setMemberAction('add');
+    setMembersError(null);
+    setMembersSuccess(null);
+    try {
+      await documentService.addOrganizationMember(organization.id, addMemberEmail.trim());
+      setAddMemberEmail('');
+      setAddMemberModal(false);
+      setMembersSuccess('Member added successfully.');
+      await fetchMembers();
+    } catch (err) {
+      setMembersError(err instanceof Error ? err.message : 'Failed to add member');
+    } finally {
+      setMemberAction(null);
+      setTimeout(() => setMembersSuccess(null), 3000);
+    }
+  };
+
+  // --- Remove Member ---
+  const handleRemoveMember = async () => {
+    if (!organization || !memberToRemove || membersLoading) return;
+    setMemberAction('remove');
+    setMembersError(null);
+    setMembersSuccess(null);
+    try {
+      await documentService.removeOrganizationMember(organization.id, memberToRemove.id);
+      setMemberToRemove(null);
+      setMembersSuccess('Member removed successfully.');
+      await fetchMembers();
+    } catch (err) {
+      setMembersError(err instanceof Error ? err.message : 'Failed to remove member');
+    } finally {
+      setMemberAction(null);
+      setTimeout(() => setMembersSuccess(null), 3000);
+    }
+  };
+
   if (userLoading || (!user && !error && loading)) {
     return (
       <Layout>
@@ -208,20 +354,27 @@ const AdminPage = () => {
                 {organization?.name || 'Organization'} Members
               </CardTitle>
               <Button
-                onClick={() => setIsModalOpen(true)}
+                onClick={() => setAddMemberModal(true)}
                 className="bg-indigo-600 hover:bg-indigo-700 text-white"
-                disabled={actionInProgress}
+                disabled={memberAction === 'add'}
+                aria-label="Add member"
               >
                 <Plus className="w-4 h-4 mr-2" />
                 Add Member
               </Button>
             </CardHeader>
             <CardContent>
-              {error && (
+              {membersError && (
                 <Alert variant="destructive" className="mb-4">
                   <AlertTriangle className="h-4 w-4" />
                   <AlertTitle>Error</AlertTitle>
-                  <AlertDescription>{error}</AlertDescription>
+                  <AlertDescription>{membersError}</AlertDescription>
+                </Alert>
+              )}
+              {membersSuccess && (
+                <Alert variant="default" className="mb-4">
+                  <AlertTitle>Success</AlertTitle>
+                  <AlertDescription>{membersSuccess}</AlertDescription>
                 </Alert>
               )}
 
@@ -278,6 +431,128 @@ const AdminPage = () => {
         </CardWrapper>
       </div>
 
+      {/* Organization Domain Management Section */}
+      <div className="max-w-6xl mx-auto px-4 py-4">
+        <CardWrapper>
+          <Card className="w-full mb-8">
+            <CardHeader>
+              <CardTitle className="text-2xl font-bold">Organization Domains</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {domainError && (
+                <Alert variant="destructive" className="mb-4">
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertTitle>Error</AlertTitle>
+                  <AlertDescription>{domainError}</AlertDescription>
+                </Alert>
+              )}
+              {domainSuccess && (
+                <Alert variant="default" className="mb-4">
+                  <AlertTitle>Success</AlertTitle>
+                  <AlertDescription>{domainSuccess}</AlertDescription>
+                </Alert>
+              )}
+              <div className="flex flex-col md:flex-row gap-4 items-center mb-4">
+                <input
+                  type="text"
+                  placeholder="Enter domain (e.g. example.com)"
+                  value={newDomain}
+                  onChange={e => setNewDomain(e.target.value)}
+                  className="w-full md:w-64 p-2 border border-gray-300 rounded-md"
+                  aria-label="Add organization domain"
+                  disabled={domainAction === 'add'}
+                  onKeyDown={e => { if (e.key === 'Enter') handleAddDomain(); }}
+                />
+                <Button
+                  onClick={handleAddDomain}
+                  disabled={!newDomain.trim() || domainAction === 'add'}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                  aria-label="Add domain"
+                >
+                  {domainAction === 'add' ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Plus className="w-4 h-4 mr-2" />}
+                  Add Domain
+                </Button>
+              </div>
+              <div className="rounded-md border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-[50px]">#</TableHead>
+                      <TableHead>Domain</TableHead>
+                      <TableHead className="w-[100px]">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {domainLoading ? (
+                      Array(3).fill(0).map((_, idx) => <SkeletonRow key={idx} />)
+                    ) : domains.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={3} className="text-center text-gray-500 py-4">
+                          No domains found
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      domains.map((domain, index) => (
+                        <TableRow key={domain}>
+                          <TableCell className="font-medium">{index + 1}</TableCell>
+                          <TableCell>{domain}</TableCell>
+                          <TableCell>
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => setDomainToRemove(domain)}
+                              disabled={domainAction === 'remove'}
+                              className="px-2 py-1 h-8"
+                              aria-label={`Remove domain ${domain}`}
+                            >
+                              {domainAction === 'remove' && domainToRemove === domain ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <Trash2 className="h-4 w-4" />
+                              )}
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </CardWrapper>
+      </div>
+
+      {/* Remove Domain Confirmation Dialog */}
+      {domainToRemove && (
+        <div className="fixed inset-0 bg-black bg-opacity-30 flex justify-center items-center z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md shadow-lg relative">
+            <h2 className="text-lg font-semibold text-gray-800 mb-4">Remove Domain</h2>
+            <p className="mb-4">Are you sure you want to remove <span className="font-bold">{domainToRemove}</span> from your organization?</p>
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setDomainToRemove(null)}
+                disabled={domainAction === 'remove'}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleRemoveDomain}
+                disabled={domainAction === 'remove'}
+                className="bg-red-600 hover:bg-red-700 text-white"
+              >
+                {domainAction === 'remove' ? (
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                ) : (
+                  'Remove Domain'
+                )}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Add Member Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-30 flex justify-center items-center z-50">
@@ -305,6 +580,74 @@ const AdminPage = () => {
                 className="bg-indigo-600 hover:bg-indigo-700 text-white"
               >
                 {actionInProgress ? (
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                ) : (
+                  'Add Member'
+                )}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Remove Member Confirmation Dialog */}
+      {memberToRemove && (
+        <div className="fixed inset-0 bg-black bg-opacity-30 flex justify-center items-center z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md shadow-lg relative">
+            <h2 className="text-lg font-semibold text-gray-800 mb-4">Remove Member</h2>
+            <p className="mb-4">Are you sure you want to remove <span className="font-bold">{memberToRemove.email}</span> from your organization?</p>
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setMemberToRemove(null)}
+                disabled={memberAction === 'remove'}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleRemoveMember}
+                disabled={memberAction === 'remove'}
+                className="bg-red-600 hover:bg-red-700 text-white"
+              >
+                {memberAction === 'remove' ? (
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                ) : (
+                  'Remove Member'
+                )}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Member Modal */}
+      {addMemberModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-30 flex justify-center items-center z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md shadow-lg relative">
+            <h2 className="text-lg font-semibold text-gray-800 mb-4">Add Member</h2>
+            <input
+              type="email"
+              placeholder="Enter member email"
+              value={addMemberEmail}
+              onChange={(e) => setAddMemberEmail(e.target.value)}
+              className="w-full p-2 border border-gray-300 rounded-md mb-4"
+              disabled={memberAction === 'add'}
+              aria-label="Member email"
+            />
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setAddMemberModal(false)}
+                disabled={memberAction === 'add'}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleAddMember}
+                disabled={memberAction === 'add' || !addMemberEmail.trim()}
+                className="bg-indigo-600 hover:bg-indigo-700 text-white"
+              >
+                {memberAction === 'add' ? (
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
                 ) : (
                   'Add Member'

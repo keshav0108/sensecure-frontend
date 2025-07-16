@@ -1,14 +1,21 @@
 export interface Document {
-  expires_at: string;
   id: string;
   name: string;
   type: string;
-  size: number;
+  size?: number;
   created_at: string;
   updated_at: string;
   owner_id: string;
+  expires_at?: string;
   encrypted_data?: string;
   shared_with?: string[];
+  // New fields for updated workflow
+  sharingType: 'PUBLIC' | 'INTERNAL' | 'SECRET';
+  accessList?: DocumentAccessEntry[]; // For SECRET sharing
+  originalMimetype?: string;
+  htmlTemplate?: string | null;
+  maxViews?: number | null;
+  currentViews?: number;
 }
 
 export interface User {
@@ -30,16 +37,15 @@ export interface EncryptedData {
 }
 
 export interface DocumentAccessEntry {
-  user_id?: string;
-  user_email?: string;
-  organization_id?: string;
-  organization_name?: string;
-  document_id: string;
-  access_level: string;
-  expires_at?: string;
-  shared_access_id: string;
-  shared_at?: string;
-  shared_by_user_id: string;
+  sharedAccessId: string;
+  documentId: string;
+  userId?: string;
+  email?: string;
+  organizationId?: string;
+  accessLevel: 'view' | 'edit';
+  expiresAt?: string | null;
+  sharedAt?: string;
+  sharedByUserId: string;
 }
 
 export interface DocumentAccessLog {

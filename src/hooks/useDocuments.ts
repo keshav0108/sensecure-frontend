@@ -27,31 +27,26 @@ export function useDocuments() {
   const [error, setError] = useState<string | null>(null);
   const documentService = new DocumentService();
 
-  const uploadDocument = useCallback(async (file: File, password: string) => {
+  const uploadDocument = useCallback(async (file: File, sharingType: 'PUBLIC' | 'INTERNAL' | 'SECRET' = 'INTERNAL', accessEmails: string[] = []) => {
     setLoading(true);
     setError(null);
     try {
-      const key = await generateKey(password);
-      const fileContent = await file.text();
-      const encryptedContent = await encryptData(fileContent, key);
-
-      const document: Omit<Document, 'id' | 'created_at' | 'updated_at'> = {
-        name: file.name,
-        type: file.type,
-        size: file.size,
-        owner_id: user?.id || '',
-        encrypted_data: JSON.stringify(encryptedContent),
-        shared_with: []
-      };
-
-      return await documentService.uploadDocument(document);
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('name', file.name);
+      formData.append('type', file.type);
+      formData.append('sharingType', sharingType);
+      if (sharingType === 'SECRET' && accessEmails.length > 0) {
+        formData.append('emails', JSON.stringify(accessEmails));
+      }
+      return await documentService.uploadDocumentWithSharing(formData);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to upload document');
       throw err;
     } finally {
       setLoading(false);
     }
-  }, [user, documentService]);
+  }, [documentService]);
 
   const getMyDocuments = useCallback(async () => {
     setLoading(true);

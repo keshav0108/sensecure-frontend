@@ -64,8 +64,33 @@ export const ORGANIZATION_PATHS = {
   MY_MEMBERSHIPS: '/organizations/my-memberships',
 } as const;
 
+// --- New/Updated API paths for New Workflow ---
+
+// Organization Domain Management
+export const ORG_DOMAIN_PATHS = {
+  LIST: (orgId: string) => `/organizations/${orgId}/domains`,
+  ADD: (orgId: string) => `/organizations/${orgId}/domains`, // POST
+  REMOVE: (orgId: string) => `/organizations/${orgId}/domains`, // DELETE
+} as const;
+
+// Organization Member Management (Admin)
+export const ORG_MEMBER_PATHS = {
+  LIST: (orgId: string) => `/admin/organizations/${orgId}/members`,
+  ADD: (orgId: string) => `/admin/organizations/${orgId}/members`, // POST
+  REMOVE: (orgId: string, userId: string) => `/admin/organizations/${orgId}/members/${userId}`, // DELETE
+} as const;
+
+// Document Upload (with sharingType)
+export const DOC_UPLOAD_PATH = '/v1/docs';
+
+// Secret Sharing (Access List)
+export const DOC_ACCESS_PATHS = {
+  ADD: (docId: string) => `/v1/docs/${docId}/access`, // POST
+  LIST: (docId: string) => `/v1/docs/${docId}/access`, // GET
+} as const;
+
 // Helper function to get base URL
-export const getBaseUrl = () =>  'https://sensecuredocs.senpiper.com/api';
+export const getBaseUrl = () =>  'https://sensecure.ai/api';
 // export const getBaseUrl = () =>  'http://localhost:3001';
 
 // Helper function to get full URL for any API endpoint

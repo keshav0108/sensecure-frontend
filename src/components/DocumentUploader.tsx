@@ -10,6 +10,7 @@ import { getAuthHeaders } from '../helper/backend_helper';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 import { AlertCircleIcon, CheckCircle } from 'lucide-react';
+import { DocumentService } from '../services/documentService';
 
 interface Organization {
   id: string;
@@ -133,13 +134,12 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [expiresAt, setExpiresAt] = useState<string>('');
-  const [accessList, setAccessList] = useState<AccessEntry[]>([]);
-  const [newAccessEmail, setNewAccessEmail] = useState('');
-  const [newAccessExpiresAt, setNewAccessExpiresAt] = useState('');
-  const [newOrgAccessExpiresAt, setNewOrgAccessExpiresAt] = useState('');
-  const [organizations, setOrganizations] = useState<Organization[]>([]);
-  const [selectedOrg, setSelectedOrg] = useState<string>('');
+  const [sharingType, setSharingType] = useState<'PUBLIC' | 'INTERNAL' | 'SECRET'>('INTERNAL');
+  const [secretAccessEmails, setSecretAccessEmails] = useState<string[]>([]);
+  const [newSecretEmail, setNewSecretEmail] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const documentService = new DocumentService();
+  const [fieldErrors, setFieldErrors] = useState<{ [key: string]: string }>({});
 
     // Auto-hide error message
   useEffect(() => {
@@ -194,175 +194,91 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
     }
   };
 
-  const handleAccessExpiryDateChange = (date: string) => {
-    const isoDate = formatToISO(date);
-    if (isoDate) {
-      setNewAccessExpiresAt(isoDate);
-    } else {
-      setNewAccessExpiresAt('');
-      setError('Please enter a valid expiry date');
+  const handleAddSecretEmail = () => {
+    const email = newSecretEmail.trim();
+    if (email && !secretAccessEmails.includes(email)) {
+      setSecretAccessEmails([...secretAccessEmails, email]);
+      setNewSecretEmail('');
     }
   };
-  const handleOrgAccessExpiryDateChange = (date: string) => {
-    const isoDate = formatToISO(date);
-    if (isoDate) {
-      setNewOrgAccessExpiresAt(isoDate);
-    } else {
-      setNewOrgAccessExpiresAt('');
-      setError('Please enter a valid organization expiry date');
-    }
+  // Remove email from secret access list
+  const handleRemoveSecretEmail = (email: string) => {
+    setSecretAccessEmails(secretAccessEmails.filter(e => e !== email));
   };
 
-  const handleAddAccess = () => {
-    if (newAccessEmail && !newAccessEmail.includes('@')) {
-      setError('Please enter a valid email address');
-      return;
-    }
-
-    const isUser = !!newAccessEmail;
-    const expiresAt = isUser ? newAccessExpiresAt : newOrgAccessExpiresAt;
-
-    if (expiresAt && !isValidISODate(expiresAt)) {
-      setError('Please enter a valid expiry date');
-      return;
-    }
-
-
-  const newEntry: AccessEntry = {
-    ...(isUser ? { email: newAccessEmail } : { organizationId: selectedOrg }),
-    expiresAt: expiresAt ? expiresAt : null
+  // Map UI sharingType to API value
+  const sharingTypeApiMap = {
+    PUBLIC: 'secure_public',
+    INTERNAL: 'secure_internal',
+    SECRET: 'secret',
   };
 
-    setAccessList([...accessList, newEntry]);
-    setNewAccessEmail('');
-    setNewAccessExpiresAt('');
-    setNewOrgAccessExpiresAt('');
-    setSelectedOrg('');
-    setError(null);
+  const validateForm = () => {
+    const errors: { [key: string]: string } = {};
+    if (!documentName.trim()) errors.documentName = 'Document name is required.';
+    if (!file) errors.file = 'File is required.';
+    // Only require accessList for secret
+    if (sharingType === 'SECRET' && secretAccessEmails.length === 0) {
+      errors.secretAccess = 'At least one email is required for secret sharing.';
+    }
+    return errors;
   };
-
-  // Fetch organizations
-  useEffect(() => {
-    const fetchOrganizations = async () => {
-      try {
-        const response = await fetch(getFullUrl(ORGANIZATION_PATHS.MY_MEMBERSHIPS), {
-          headers: getAuthHeaders(),
-        });
-        if (!response.ok) throw new Error('Failed to fetch organizations');
-        const data = await response.json();
-        setOrganizations(data);
-      } catch (err) {
-        console.error('Error fetching organizations:', err);
-      }
-    };
-    fetchOrganizations();
-  }, []);
-
-    const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-      const files = event.target.files;
-      if (files && files.length > 0) {
-        const selectedFile = files[0]; // You can loop over files if needed
-        setFile(selectedFile);
-        if (!documentName) {
-          setDocumentName(selectedFile.name.split('.').slice(0, -1).join('.') || 'Untitled Document');
-        }
-        setDocumentType(selectedFile.type || '');
-      } else {
-        setFile(null);
-      }
-    };
-
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-
-    // Reset states
+    setIsLoading(true);
     setError(null);
     setSuccessMessage(null);
-
-    // Validate inputs
+    setFieldErrors({});
+    const errors = validateForm();
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      setIsLoading(false);
+      return;
+    }
     if (!file) {
-      setError('Please select a file to upload.');
+      setError('File is required.');
+      setIsLoading(false);
       return;
     }
-
-    if (!documentName.trim()) {
-      setError('Please enter a document name.');
-      return;
-    }
-
-    if (expiresAt && !isValidISODate(expiresAt)) {
-      setError('Please enter a valid expiry date for the document.');
-      return;
-    }
-
-    setIsLoading(true);
-
     try {
-      // Format access list according to API format
-      const accessListPayload = accessList.map(entry => {
-        if (entry.email) {
-          return {
-            email: entry.email,
-            expires_at: isValidISODate(entry.expiresAt) ? entry.expiresAt : null
-          };
-        } else if (entry.organizationId) {
-          return {
-            organizationId: entry.organizationId,
-            expires_at: null // Organizations always have null expiry
-          };
-        }
-        return null;
-      }).filter(Boolean);
-      
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('accessList', JSON.stringify(accessListPayload));
-      
-      // Handle expires_at: must be either valid ISO date string or null
+      // Always send sharingType as required by API
+      const apiSharingType = sharingTypeApiMap[sharingType];
+      if (!apiSharingType) {
+        throw new Error('Invalid sharing type selected.');
+      }
+      formData.append('sharingType', apiSharingType);
+      // Only send accessList for secret
+      if (apiSharingType === 'secret') {
+        // Build accessList from secretAccessEmails
+        const accessListPayload = secretAccessEmails.map(email => ({ email }));
+        if (accessListPayload.length === 0) {
+          throw new Error('At least one email is required for secret sharing.');
+        }
+        formData.append('accessList', JSON.stringify(accessListPayload));
+      }
+      // Only send expires_at if set and valid
       if (expiresAt && isValidISODate(expiresAt)) {
         formData.append('expires_at', expiresAt);
-      } else {
-        formData.append('expires_at', null as any); // Send as actual null value
       }
-      
       // Get auth token
       const token = localStorage.getItem('access_token');
-      if (!token) {
-        throw new Error('No authentication token found. Please log in again.');
-      }
-
+      if (!token) throw new Error('No authentication token found');
+      // Upload document
       const response = await fetch(getFullUrl('/v1/docs/send-download'), {
         method: 'POST',
-        body: formData,
         headers: {
           'Authorization': `Bearer ${token}`,
         },
+        body: formData,
       });
-
       if (!response.ok) {
-        const errorData = await response.json().catch(() => null);
-        if (errorData?.message) {
-          // Try to parse the validation error message if it exists
-          try {
-            const validationErrors = JSON.parse(errorData.message);
-            const errorMessages = validationErrors
-              .map((err: any) => {
-                if (err.constraints) {
-                  return Object.values(err.constraints)[0];
-                }
-                return null;
-              })
-              .filter(Boolean)
-              .join(', ');
-            throw new Error(errorMessages || errorData.message);
-          } catch {
-            throw new Error(errorData.message);
-          }
-        }
-        throw new Error('Failed to upload document');
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to upload document');
       }
-
+      // Download HTML file from response
       const html = await response.text();
       const originalName = file.name;
       const base = originalName.includes('.') ? originalName.replace(/\.[^/.]+$/, '') : originalName;
@@ -376,14 +292,11 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-
       setSuccessMessage('Document uploaded and HTML loader downloaded!');
       setFile(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
-      setAccessList([]);
-      setNewAccessEmail('');
-      setNewAccessExpiresAt('');
-      setSelectedOrg('');
+      setSecretAccessEmails([]);
+      setNewSecretEmail('');
       if (onUploadSuccess) onUploadSuccess({ id: '', fileName: htmlFileName });
     } catch (err: any) {
       const errorMessage = err.message || 'Failed to upload document.';
@@ -391,6 +304,21 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
       if (onUploadError) onUploadError(errorMessage);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // Ensure handleFileChange is defined:
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const files = event.target.files;
+    if (files && files.length > 0) {
+      const selectedFile = files[0];
+      setFile(selectedFile);
+      if (!documentName) {
+        setDocumentName(selectedFile.name.split('.').slice(0, -1).join('.') || 'Untitled Document');
+      }
+      setDocumentType(selectedFile.type || '');
+    } else {
+      setFile(null);
     }
   };
 
@@ -425,6 +353,9 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
               required
               disabled={isLoading}
             />
+            {fieldErrors.documentName && (
+              <div className="text-red-600 text-xs mt-1">{fieldErrors.documentName}</div>
+            )}
           </div>
 
             {/* Expiration */}
@@ -486,62 +417,36 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
           </div>
           
 
-            {/* Grant Access to Users or Organizations*/}
+            {/* Grant Access to Users or Organizations
           <div>
             <label style={{justifyContent: 'center',marginBottom:'10px', textAlign: 'left', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 16  , fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}} htmlFor="documentFile" 
              className="block text-sm font-medium text-gray-700 mb-1">Grant Access to Users or Organizations (optional)</label>
             <div className="flex flex-col gap-2">
-              {accessList.map((entry, idx) => (
-                <div key={idx} className="flex flex-col gap-1">
-                <div className="flex gap-2 items-center">
-                  {entry.email ? (
-                    <input
-                      type="email"
-                      value={entry.email}
-                      disabled
-                      className="border w-[460px] h-[36px] border-gray-300 rounded px-[12px] py-2 flex-1"
-                      style={{ marginBottom: '6px', minWidth: 180, borderRadius: '4px' }}
-                    />
-                  ) : (
-                    <input
-                      type="text"
-                      value={organizations.find(org => org.id === entry.organizationId)?.name || 'Unknown Organization'}
-                      disabled
-                      className="border w-[460px] h-[36px] border-gray-300 rounded px-[12px] py-2 flex-1"
-                      style={{ marginBottom: '6px', minWidth: 180, borderRadius: '4px' }}
-                    />
-                  )}
+              {secretAccessEmails.map((email, idx) => (
+                <div key={idx} className="flex gap-2 items-center">
                   <input
-                    type="datetime-local"
-                    value={
-                      entry.expiresAt
-                        ? new Date(entry.expiresAt).toISOString().slice(0, 16)
-                        : ''
-                    }
+                    type="email"
+                    value={email}
                     disabled
-                    className="border w-[460px] h-[36px] border-gray-300 rounded px-[12px] flex-1"
+                    className="border w-[460px] h-[36px] border-gray-300 rounded px-[12px] py-2 flex-1"
                     style={{ marginBottom: '6px', minWidth: 180, borderRadius: '4px' }}
                   />
-                </div>
-                
-                <div className="flex justify-end">
                   <button
                     type="button"
-                    onClick={() => setAccessList(list => list.filter((_, i) => i !== idx))}
+                    onClick={() => setSecretAccessEmails(list => list.filter((_, i) => i !== idx))}
                     className="text-red-600 h-[30px] text-xs px-2 border border-red-400 rounded"
                     aria-label="Remove access"
                   >
                     Remove
                   </button>
                 </div>
-              </div>
               ))}
               <div className="flex gap-2 items-center">
                 <div className="flex-1 w-1/2">
                   <input
                   type="email"
-                  value={newAccessEmail}
-                  onChange={e => setNewAccessEmail(e.target.value)}
+                  value={newSecretEmail}
+                  onChange={e => setNewSecretEmail(e.target.value)}
                   placeholder="Add user by email"
                   className="border w-full h-[36px] border-gray-300 rounded px-[12px]"
                   style={{ minWidth: 180, borderRadius: '4px'}}
@@ -550,8 +455,8 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
               </div>
                  <div className="flex-1 w-1/2">
                  <DatePicker
-                selected={newAccessExpiresAt ? new Date(newAccessExpiresAt) : null}
-                onChange={(date) => handleAccessExpiryDateChange(date?.toISOString() || '')}
+                selected={newSecretEmail ? null : null} // No expiration for new secret emails
+                onChange={() => {}} // No change handler for new secret emails
                 showTimeSelect
                 timeFormat="HH:mm"
                 timeIntervals={15}
@@ -566,72 +471,110 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
               <div className="flex justify-end">
                 <button
                   type="button"
-                  onClick={handleAddAccess}
+                  onClick={handleAddSecretEmail}
                   className="text-green-600 h-[30px] hover:text-green-800 text-xs px-2 border border-green-400 rounded"
-                  disabled={isLoading || !newAccessEmail}
+                  disabled={isLoading || !newSecretEmail.trim()}
                 >
                   Add User
                 </button>
               </div>
-
-              {/* Select organization  */}
-              {organizations.length > 0 && (
-                <>
-                <div className="flex gap-2 items-center mt-2">
-                  <div className="flex-1 w-1/2">
-                      <select
-                          value={selectedOrg}
-                          onChange={e => setSelectedOrg(e.target.value)}
-                          className="border w-full h-[36px] border-gray-300 rounded px-[12px] flex-1"
-                          style={{ minWidth: 180, borderRadius: '4px' }}
-                          disabled={isLoading}
-                        >
-                          <option value="">Select an organization</option>
-                          {organizations.map(org => (
-                            <option key={org.id} value={org.id}>{org.name}</option>
-                          ))}
-                        </select>
-                  </div>
-                  <div className="flex-1 w-1/2">
-                        <DatePicker
-                          selected={newOrgAccessExpiresAt ? new Date(newOrgAccessExpiresAt) : null}
-                          onChange={(date) => handleOrgAccessExpiryDateChange(date?.toISOString() || '')}
-                          showTimeSelect
-                          timeFormat="HH:mm"
-                          timeIntervals={15}
-                          dateFormat="yyyy-MM-dd HH:mm"
-                          placeholderText="YYYY-MM-DD HH:MM"
-                          className="border w-full h-[36px] border-gray-300 rounded px-[12px] flex-1"
-                          wrapperClassName="datepicker-wrapper w-full"
-                          disabled={isLoading}
-                        />
-                    {/* <input
-                    type="datetime-local"
-                    value={newAccessExpiresAt}
-                    onChange={e => handleAccessExpiryDateChange(e.target.value)}
-                    className="border w-[400px] h-[36px] border-gray-300 rounded px-[12px] flex-1"
-                    style={{ marginLeft: '8px', minWidth: 180, borderRadius: '4px' }}
-                    disabled={isLoading} /> */}
-                  </div>
-                  </div>
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      onClick={handleAddAccess}
-                      className="text-green-600 h-[30px] hover:text-green-800 text-xs px-2 border border-green-400 rounded"
-                      disabled={isLoading || !selectedOrg}
-                    >
-                      Add Organization
-                    </button>
-                  </div>
-                  </>
-                )} 
             </div>
             <div style={{fontSize:12, color:'red', marginBottom:'12px'}} className="text-xs text-gray-500">
-              You can add multiple users or organizations to grant access. Leave expiration blank for no expiry.
+              You can add multiple users to grant access. Leave expiration blank for no expiry.
+            </div>
+          </div> */}
+                
+          {/* Sharing Type Selector */}
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 mb-2">Sharing Type</label>
+            <div className="flex gap-4" role="radiogroup" aria-label="Select sharing type">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="sharingType"
+                  value="PUBLIC"
+                  checked={sharingType === 'PUBLIC'}
+                  onChange={() => setSharingType('PUBLIC')}
+                  className="accent-indigo-600"
+                  aria-checked={sharingType === 'PUBLIC'}
+                  aria-label="Public (any authenticated user)"
+                />
+                <span>Public</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="sharingType"
+                  value="INTERNAL"
+                  checked={sharingType === 'INTERNAL'}
+                  onChange={() => setSharingType('INTERNAL')}
+                  className="accent-indigo-600"
+                  aria-checked={sharingType === 'INTERNAL'}
+                  aria-label="Internal (org domain only)"
+                />
+                <span>Internal</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="sharingType"
+                  value="SECRET"
+                  checked={sharingType === 'SECRET'}
+                  onChange={() => setSharingType('SECRET')}
+                  className="accent-indigo-600"
+                  aria-checked={sharingType === 'SECRET'}
+                  aria-label="Secret (explicit access list)"
+                />
+                <span>Secret</span>
+              </label>
             </div>
           </div>
-                
+
+          {/* Secret Access List Input (only if SECRET) */}
+          {sharingType === 'SECRET' && (
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-2">Access List (Emails)</label>
+              <div className="flex gap-2 mb-2">
+                <input
+                  type="email"
+                  value={newSecretEmail}
+                  onChange={e => setNewSecretEmail(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddSecretEmail(); }}}
+                  className="w-full md:w-64 p-2 border border-gray-300 rounded-md"
+                  placeholder="Enter email and press Enter"
+                  aria-label="Add email to access list"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddSecretEmail}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-md"
+                  aria-label="Add email"
+                  disabled={!newSecretEmail.trim()}
+                >
+                  Add
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {secretAccessEmails.map(email => (
+                  <span key={email} className="flex items-center bg-gray-200 rounded-full px-3 py-1 text-sm">
+                    {email}
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveSecretEmail(email)}
+                      className="ml-2 text-gray-500 hover:text-red-600 focus:outline-none"
+                      aria-label={`Remove ${email}`}
+                    >
+                      &times;
+                    </button>
+                  </span>
+                ))}
+              </div>
+              {fieldErrors.secretAccess && (
+                <div className="text-red-600 text-xs mt-1">{fieldErrors.secretAccess}</div>
+              )}
+            </div>
+          )}
+
           <div>
             <label
               htmlFor="documentFile"

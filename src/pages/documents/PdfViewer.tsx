@@ -18,7 +18,6 @@ const PdfViewer: React.FC = () => {
   const [pageNum, setPageNum] = useState(1);
   const [numPages, setNumPages] = useState(0);
   const [showRequestAccess, setShowRequestAccess] = useState(false);
-  const [documentName, setDocumentName] = useState<string>('this document');
 
   // Auth state
   const [isAuthenticated, setIsAuthenticated] = useState(() => !!localStorage.getItem('access_token'));
@@ -95,8 +94,7 @@ const PdfViewer: React.FC = () => {
         }
         if (response.status === 403) {
           setShowRequestAccess(true);
-          const errorText = await response.text();
-          setError('Access denied: ' + errorText);
+          setError('You do not have access to this document.');
           setLoading(false);
           return;
         }
@@ -340,69 +338,84 @@ const PdfViewer: React.FC = () => {
 
   // Render PDF viewer if authenticated
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-2xl relative">
-        {/* Logo at the top */}
-        <div className="flex justify-center items-center mb-6">
-          <img
-            src="/Sensecure_Horizontal Logo_SVG.svg"
-            alt="Sensecure Logo"
-            className="h-16 w-auto"
-          />
+    <div className="container mx-auto px-4 py-8">
+      {error === 'You do not have access to this document.' ? (
+        <div className="flex flex-col items-center justify-center min-h-[200px]">
+          <div className="bg-red-100 text-red-700 p-4 rounded mb-4 text-center">
+            <strong>{error}</strong>
+          </div>
+          <button
+            onClick={() => window.history.back()}
+            className="px-4 py-2 bg-gray-600 text-white text-sm rounded-md hover:bg-gray-700"
+            aria-label="Go back"
+          >
+            Back
+          </button>
         </div>
-        <h2 className="text-2xl font-bold mb-4 text-center text-indigo-600">Secure PDF Document</h2>
-        <div style={{ position: 'relative', width: '100%' }}>
-          <canvas ref={canvasRef} id="pdf-canvas" className="w-full border rounded" />
-          <div id="pdf-overlay" style={overlayStyle}></div>
-          {loading && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-white bg-opacity-80 z-10">
-              <span className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mb-4"></span>
-              <span className="text-indigo-600">Loading PDF...</span>
-            </div>
-          )}
-          {error && (
-            <div className="absolute inset-0 flex items-center justify-center bg-white bg-opacity-80 z-10">
-              <div className="bg-red-100 text-red-700 p-3 rounded text-center">{error}</div>
-            </div>
+      ) : (
+        <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-2xl relative">
+          {/* Logo at the top */}
+          <div className="flex justify-center items-center mb-6">
+            <img
+              src="/Sensecure_Horizontal Logo_SVG.svg"
+              alt="Sensecure Logo"
+              className="h-16 w-auto"
+            />
+          </div>
+          <h2 className="text-2xl font-bold mb-4 text-center text-indigo-600">Secure PDF Document</h2>
+          <div style={{ position: 'relative', width: '100%' }}>
+            <canvas ref={canvasRef} id="pdf-canvas" className="w-full border rounded" />
+            <div id="pdf-overlay" style={overlayStyle}></div>
+            {loading && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-white bg-opacity-80 z-10">
+                <span className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mb-4"></span>
+                <span className="text-indigo-600">Loading PDF...</span>
+              </div>
+            )}
+            {error && (
+              <div className="absolute inset-0 flex items-center justify-center bg-white bg-opacity-80 z-10">
+                <div className="bg-red-100 text-red-700 p-3 rounded text-center">{error}</div>
+              </div>
+            )}
+          </div>
+          {/* Navigation and watermark info only if PDF is loaded and no error */}
+          {!loading && !error && pdf && (
+            <>
+              <div className="flex items-center justify-center gap-4 mt-4">
+                <button
+                  onClick={() => setPageNum((p) => Math.max(1, p - 1))}
+                  disabled={pageNum <= 1}
+                  className="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300 disabled:opacity-50"
+                  aria-label="Previous page"
+                >
+                  &lt; Prev
+                </button>
+                <span className="text-gray-700">
+                  Page {pageNum} of {numPages}
+                </span>
+                <button
+                  onClick={() => setPageNum((p) => Math.min(numPages, p + 1))}
+                  disabled={pageNum >= numPages}
+                  className="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300 disabled:opacity-50"
+                  aria-label="Next page"
+                >
+                  Next &gt;
+                </button>
+              </div>
+              <div className="mt-4 text-gray-500 text-sm text-center" id="watermark-info">
+                {user && (user.email || user.id)
+                  ? `This document is watermarked for: ${user.email || user.id}`
+                  : 'This document is watermarked for your account.'}
+              </div>
+            </>
           )}
         </div>
-        {/* Navigation and watermark info only if PDF is loaded and no error */}
-        {!loading && !error && pdf && (
-          <>
-            <div className="flex items-center justify-center gap-4 mt-4">
-              <button
-                onClick={() => setPageNum((p) => Math.max(1, p - 1))}
-                disabled={pageNum <= 1}
-                className="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300 disabled:opacity-50"
-                aria-label="Previous page"
-              >
-                &lt; Prev
-              </button>
-              <span className="text-gray-700">
-                Page {pageNum} of {numPages}
-              </span>
-              <button
-                onClick={() => setPageNum((p) => Math.min(numPages, p + 1))}
-                disabled={pageNum >= numPages}
-                className="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300 disabled:opacity-50"
-                aria-label="Next page"
-              >
-                Next &gt;
-              </button>
-            </div>
-            <div className="mt-4 text-gray-500 text-sm text-center" id="watermark-info">
-              {user && (user.email || user.id)
-                ? `This document is watermarked for: ${user.email || user.id}`
-                : 'This document is watermarked for your account.'}
-            </div>
-          </>
-        )}
-      </div>
+      )}
       <RequestAccessDialog
         isOpen={showRequestAccess}
         onClose={() => setShowRequestAccess(false)}
         documentId={documentId || ''}
-        documentName={documentName}
+        documentName={''}
         onRequestSent={handleRequestSent}
       />
     </div>

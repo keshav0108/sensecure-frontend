@@ -119,7 +119,7 @@ const MyDocs = () => {
               <div>
                 <p className="text-sm font-medium text-gray-900">{doc.name}</p>
                 <p className="text-xs text-gray-500 mt-1">
-                  {doc.type} · {(doc.size / 1024).toFixed(1)} KB ·{' '}
+                  {doc.type} · {doc.size ? (doc.size / 1024).toFixed(1) : '-'} KB ·{' '}
                   {new Date(doc.created_at).toLocaleDateString()}
                 </p>
               </div>

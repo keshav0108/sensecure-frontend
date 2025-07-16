@@ -389,7 +389,7 @@ const DocumentManagePage = () => {
                         </tr>
                       </thead>
                       <tbody>
-                        {accessList.filter(entry => entry.user_id).length === 0 ? (
+                        {accessList.filter(entry => entry.userId).length === 0 ? (
                           <tr className="border-t border-gray-300">
                             <td colSpan={4} className="text-center text-gray-400 py-4">
                               No users have access yet.
@@ -397,23 +397,23 @@ const DocumentManagePage = () => {
                           </tr>
                         ) : (
                           accessList
-                            .filter(entry => entry.user_id) // Only show users
+                            .filter(entry => entry.userId) // Only show users
                             .map((entry, idx) => (
                               <tr
-                                key={entry.user_id}
+                                key={entry.userId}
                                 className={`${
                                   idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'
                                 } border-b border-gray-300 text-[#707070]`}
                               >
                                 <td style={{justifyContent: 'center', color: '#707070', fontSize: 14, fontWeight: '500', wordWrap: 'break-word'}} className="px-[16px] py-[8px] border-r border-gray-300 font-medium">
-                                  {entry.user_email || 'Unknown'}
+                                  {entry.email || 'Unknown'}
                                 </td>
                                 <td style={{justifyContent: 'center', color: '#707070', fontSize: 14, fontWeight: '500', wordWrap: 'break-word'}} className="px-[16px] py-[8px] border-r border-gray-300 text-xs font-mono">
-                                  {entry.user_id}
+                                  {entry.userId}
                                 </td>
                                 <td style={{justifyContent: 'center', color: '#707070', fontSize: 14, fontWeight: '500', wordWrap: 'break-word'}} className="px-[16px] py-[8px] border-r border-gray-300 text-xs font-mono ">
-                                  {entry.expires_at ? (
-                                    new Date(entry.expires_at).toLocaleString()
+                                  {entry.expiresAt ? (
+                                    new Date(entry.expiresAt).toLocaleString()
                                   ) : (
                                     <span className="text-gray-400">No expiration</span>
                                   )}
@@ -424,14 +424,14 @@ const DocumentManagePage = () => {
                                       background: 'none',
                                       border: 'none',
                                       color: '#FD464E',
-                                      cursor: removeLoading === entry.user_id ? 'default' : 'pointer',
+                                      cursor: removeLoading === entry.userId ? 'default' : 'pointer',
                                       fontSize: '14px',
                                     }}
-                                    disabled={removeLoading === entry.user_id}
-                                    onClick={() => handleRemoveUser(entry.user_id as string)}
+                                    disabled={removeLoading === entry.userId}
+                                    onClick={() => handleRemoveUser(entry.userId as string)}
                                     title="Remove user access"
                                   >
-                                    {removeLoading === entry.user_id ? (
+                                    {removeLoading === entry.userId ? (
                                       <Loader2 className="w-4 h-4 animate-spin" />
                                     ) : (
                                       'Remove'

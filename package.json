@@ -61,6 +61,7 @@
   "devDependencies": {
     "@types/react-helmet": "^6.1.11",
     "autoprefixer": "^10.4.21",
+    "patch-package": "^8.0.0",
     "postcss": "^8.4.31",
     "postcss-flexbugs-fixes": "^5.0.2",
     "postcss-preset-env": "^10.2.0",
