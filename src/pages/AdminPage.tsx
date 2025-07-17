@@ -33,6 +33,7 @@ interface OrganizationMember {
   id: string;
   email: string;
   name: string;
+  role: string; // 'admin' or 'member'
 }
 
 interface Organization {
@@ -70,14 +71,12 @@ const AdminPage = () => {
   const documentService = new DocumentService();
 
   // --- Organization Member Management State ---
-  const [members, setMembers] = useState<OrganizationMember[]>([]);
-  const [membersLoading, setMembersLoading] = useState(false);
-  const [membersError, setMembersError] = useState<string | null>(null);
-  const [membersSuccess, setMembersSuccess] = useState<string | null>(null);
-  const [memberAction, setMemberAction] = useState<'add' | 'remove' | null>(null);
   const [memberToRemove, setMemberToRemove] = useState<OrganizationMember | null>(null);
   const [addMemberEmail, setAddMemberEmail] = useState('');
   const [addMemberModal, setAddMemberModal] = useState(false);
+  const [promoteError, setPromoteError] = useState<string | null>(null);
+  const [promoteSuccess, setPromoteSuccess] = useState<string | null>(null);
+  const [promoteLoading, setPromoteLoading] = useState<string | null>(null); // userId being promoted
 
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -136,22 +135,6 @@ const AdminPage = () => {
     }
   }, [organization]);
 
-  // --- Fetch Members ---
-  const fetchMembers = useCallback(async () => {
-    if (!organization) return;
-    setMembersLoading(true);
-    setMembersError(null);
-    setMembersSuccess(null);
-    try {
-      const result = await documentService.listOrganizationMembers(organization.id);
-      setMembers(result);
-    } catch (err) {
-      setMembersError(err instanceof Error ? err.message : 'Failed to fetch members');
-    } finally {
-      setMembersLoading(false);
-    }
-  }, [organization]);
-
   useEffect(() => {
     const controller = new AbortController();
     fetchOrganization();
@@ -171,12 +154,12 @@ const AdminPage = () => {
     if (pollingRef.current) clearInterval(pollingRef.current);
     pollingRef.current = setInterval(() => {
       fetchDomains();
-      fetchMembers();
+      fetchOrganization(); // Only fetch organization, which includes members
     }, 10000); // 10 seconds
     return () => {
       if (pollingRef.current) clearInterval(pollingRef.current);
     };
-  }, [organization, fetchDomains, fetchMembers]);
+  }, [organization, fetchDomains, fetchOrganization]);
 
   const handleAddUser = async () => {
     if (!organization || !newUserEmail.trim() || actionInProgress) return;
@@ -286,40 +269,69 @@ const AdminPage = () => {
 
   // --- Add Member ---
   const handleAddMember = async () => {
-    if (!organization || !addMemberEmail.trim() || membersLoading) return;
-    setMemberAction('add');
-    setMembersError(null);
-    setMembersSuccess(null);
+    if (!organization || !addMemberEmail.trim() || actionInProgress) return;
+    setError(null);
+    setPromoteSuccess(null);
     try {
       await documentService.addOrganizationMember(organization.id, addMemberEmail.trim());
       setAddMemberEmail('');
       setAddMemberModal(false);
-      setMembersSuccess('Member added successfully.');
-      await fetchMembers();
+      setPromoteSuccess('Member added successfully.');
+      await fetchOrganization();
     } catch (err) {
-      setMembersError(err instanceof Error ? err.message : 'Failed to add member');
+      setError(err instanceof Error ? err.message : 'Failed to add member');
     } finally {
-      setMemberAction(null);
-      setTimeout(() => setMembersSuccess(null), 3000);
+      setTimeout(() => setPromoteSuccess(null), 3000);
     }
   };
 
   // --- Remove Member ---
   const handleRemoveMember = async () => {
-    if (!organization || !memberToRemove || membersLoading) return;
-    setMemberAction('remove');
-    setMembersError(null);
-    setMembersSuccess(null);
+    if (!organization || !memberToRemove || actionInProgress) return;
+    setError(null);
+    setPromoteSuccess(null);
     try {
       await documentService.removeOrganizationMember(organization.id, memberToRemove.id);
       setMemberToRemove(null);
-      setMembersSuccess('Member removed successfully.');
-      await fetchMembers();
+      setPromoteSuccess('Member removed successfully.');
+      await fetchOrganization();
     } catch (err) {
-      setMembersError(err instanceof Error ? err.message : 'Failed to remove member');
+      setError(err instanceof Error ? err.message : 'Failed to remove member');
     } finally {
-      setMemberAction(null);
-      setTimeout(() => setMembersSuccess(null), 3000);
+      setTimeout(() => setPromoteSuccess(null), 3000);
+    }
+  };
+
+  const handlePromoteToAdmin = async (userId: string) => {
+    if (!organization || promoteLoading) return;
+    setPromoteError(null);
+    setPromoteSuccess(null);
+    setPromoteLoading(userId);
+    try {
+      const response = await fetch(
+        getFullUrl(`/admin/organizations/${organization.id}/members/${userId}/make-admin`),
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to promote user');
+      }
+      setPromoteSuccess(data.message || 'User promoted to admin');
+      await fetchOrganization();
+    } catch (err) {
+      setPromoteError(err instanceof Error ? err.message : 'Failed to promote user');
+    } finally {
+      setPromoteLoading(null);
+      setTimeout(() => {
+        setPromoteSuccess(null);
+        setPromoteError(null);
+      }, 3000);
     }
   };
 
@@ -356,7 +368,7 @@ const AdminPage = () => {
               <Button
                 onClick={() => setAddMemberModal(true)}
                 className="bg-indigo-600 hover:bg-indigo-700 text-white"
-                disabled={memberAction === 'add'}
+                disabled={actionInProgress}
                 aria-label="Add member"
               >
                 <Plus className="w-4 h-4 mr-2" />
@@ -364,17 +376,17 @@ const AdminPage = () => {
               </Button>
             </CardHeader>
             <CardContent>
-              {membersError && (
+              {promoteError && (
                 <Alert variant="destructive" className="mb-4">
                   <AlertTriangle className="h-4 w-4" />
                   <AlertTitle>Error</AlertTitle>
-                  <AlertDescription>{membersError}</AlertDescription>
+                  <AlertDescription>{promoteError}</AlertDescription>
                 </Alert>
               )}
-              {membersSuccess && (
+              {promoteSuccess && (
                 <Alert variant="default" className="mb-4">
                   <AlertTitle>Success</AlertTitle>
-                  <AlertDescription>{membersSuccess}</AlertDescription>
+                  <AlertDescription>{promoteSuccess}</AlertDescription>
                 </Alert>
               )}
 
@@ -401,16 +413,38 @@ const AdminPage = () => {
                       organization?.members?.map((member, index) => (
                         <TableRow key={member.id}>
                           <TableCell className="font-medium">{index + 1}</TableCell>
-                          <TableCell>{member.email}</TableCell>
-                          <TableCell>{member.name || '-'}</TableCell>
                           <TableCell>
-                            {member.id !== organization.adminId && (
+                            <span>{member.email}</span>
+                            {member.role === 'admin' && (
+                              <span className="ml-2 px-2 py-0.5 rounded bg-green-100 text-green-800 text-xs font-semibold align-middle" aria-label="Admin badge">Admin</span>
+                            )}
+                          </TableCell>
+                          <TableCell>{member.name || '-'}</TableCell>
+                          <TableCell className="flex gap-2">
+                            {member.role !== 'admin' && (
+                              <Button
+                                size="sm"
+                                className="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 h-8"
+                                aria-label={`Make ${member.email} admin`}
+                                onClick={() => handlePromoteToAdmin(member.id)}
+                                disabled={!!promoteLoading}
+                                tabIndex={0}
+                              >
+                                {promoteLoading === member.id ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  <span>Make Admin</span>
+                                )}
+                              </Button>
+                            )}
+                            {member.role !== 'admin' && (
                               <Button
                                 variant="destructive"
                                 size="sm"
                                 onClick={() => handleDeleteUser(member.id)}
                                 disabled={actionInProgress}
                                 className="px-2 py-1 h-8"
+                                aria-label={`Delete ${member.email}`}
                               >
                                 {actionInProgress ? (
                                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -418,6 +452,9 @@ const AdminPage = () => {
                                   <Trash2 className="h-4 w-4" />
                                 )}
                               </Button>
+                            )}
+                            {member.role === 'admin' && (
+                              <span className="text-gray-400 text-xs">-</span>
                             )}
                           </TableCell>
                         </TableRow>
@@ -600,16 +637,16 @@ const AdminPage = () => {
               <Button
                 variant="outline"
                 onClick={() => setMemberToRemove(null)}
-                disabled={memberAction === 'remove'}
+                disabled={actionInProgress}
               >
                 Cancel
               </Button>
               <Button
                 onClick={handleRemoveMember}
-                disabled={memberAction === 'remove'}
+                disabled={actionInProgress}
                 className="bg-red-600 hover:bg-red-700 text-white"
               >
-                {memberAction === 'remove' ? (
+                {actionInProgress ? (
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
                 ) : (
                   'Remove Member'
@@ -631,23 +668,23 @@ const AdminPage = () => {
               value={addMemberEmail}
               onChange={(e) => setAddMemberEmail(e.target.value)}
               className="w-full p-2 border border-gray-300 rounded-md mb-4"
-              disabled={memberAction === 'add'}
+              disabled={actionInProgress}
               aria-label="Member email"
             />
             <div className="flex justify-end gap-2">
               <Button
                 variant="outline"
                 onClick={() => setAddMemberModal(false)}
-                disabled={memberAction === 'add'}
+                disabled={actionInProgress}
               >
                 Cancel
               </Button>
               <Button
                 onClick={handleAddMember}
-                disabled={memberAction === 'add' || !addMemberEmail.trim()}
+                disabled={actionInProgress || !addMemberEmail.trim()}
                 className="bg-indigo-600 hover:bg-indigo-700 text-white"
               >
-                {memberAction === 'add' ? (
+                {actionInProgress ? (
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
                 ) : (
                   'Add Member'

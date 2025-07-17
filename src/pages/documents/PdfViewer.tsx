@@ -12,6 +12,7 @@ const PdfViewer: React.FC = () => {
   const { documentId } = useParams<{ documentId: string }>();
   // const navigate = useNavigate();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const pdfContainerRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pdf, setPdf] = useState<any>(null);
@@ -138,6 +139,26 @@ const PdfViewer: React.FC = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [documentId, isAuthenticated]);
+
+  // Hide PDF container during print
+  useEffect(() => {
+    const handleBeforePrint = () => {
+      if (pdfContainerRef.current) {
+        pdfContainerRef.current.style.display = 'none';
+      }
+    };
+    const handleAfterPrint = () => {
+      if (pdfContainerRef.current) {
+        pdfContainerRef.current.style.display = '';
+      }
+    };
+    window.addEventListener('beforeprint', handleBeforePrint);
+    window.addEventListener('afterprint', handleAfterPrint);
+    return () => {
+      window.removeEventListener('beforeprint', handleBeforePrint);
+      window.removeEventListener('afterprint', handleAfterPrint);
+    };
+  }, []);
 
   const renderTaskRef = useRef<any>(null);
   // Render current page
@@ -353,7 +374,7 @@ const PdfViewer: React.FC = () => {
           </button>
         </div>
       ) : (
-        <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-2xl relative">
+        <div ref={pdfContainerRef} className="bg-white p-8 rounded-lg shadow-md w-full max-w-2xl relative hide-on-print">
           {/* Logo at the top */}
           <div className="flex justify-center items-center mb-6">
             <img

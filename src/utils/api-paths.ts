@@ -90,8 +90,8 @@ export const DOC_ACCESS_PATHS = {
 } as const;
 
 // Helper function to get base URL
-export const getBaseUrl = () =>  'https://sensecure.ai/api';
-// export const getBaseUrl = () =>  'http://localhost:3001';
+// export const getBaseUrl = () =>  'https://sensecure.ai/api';
+export const getBaseUrl = () =>  'http://localhost:3001';
 
 // Helper function to get full URL for any API endpoint
 export const getFullUrl = (path: string) => `${getBaseUrl()}${path}`;
