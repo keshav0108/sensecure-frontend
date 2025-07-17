@@ -347,32 +347,14 @@ const DocumentManagePage = () => {
                             disabled={addLoading}
                           />
                         </td>
-                      </tr>
-                      <tr>
-                        <td>
-                          <label className='mt-[12px]' style={{justifyContent: 'center',marginBottom:'12px', textAlign: 'left', display: 'flex', flexDirection: 'column', color: '#404B69', fontSize: 16, fontWeight: '400', letterSpacing: 0.02, wordWrap: 'break-word'}}>Share with Organizations</label>
-                          <select
-                            multiple
-                            className="flex border w-[430px] h-[100px] border-gray-300 rounded px-[12px] py-2 focus:outline-none focus:ring-2 focus:ring-indigo-200"
-                            value={selectedOrgs}
-                            onChange={(e) => setSelectedOrgs(Array.from(e.target.selectedOptions, option => option.value))}
-                            disabled={addLoading || orgsLoading}
-                          >
-                            {organizations.map(org => (
-                              <option key={org.id} value={org.id}>{org.name}</option>
-                            ))}
-                          </select>
-                          {orgsLoading && <div className="text-sm text-gray-500 mt-1">Loading organizations...</div>}
-                          {orgsError && <div className="text-sm text-red-500 mt-1">{orgsError}</div>}
-                        </td>
                         <td align="right" className="align-bottom">
                           <Button 
                             type="submit" 
-                            disabled={addLoading || (!addEmail && selectedOrgs.length === 0)} 
+                            disabled={addLoading || !addEmail} 
                             size="sm" 
                             style={{
                               ...addButtonStyle,
-                              backgroundColor: (addLoading || (!addEmail && selectedOrgs.length === 0)) ? '#B7B7B7' : '#28a745'
+                              backgroundColor: (addLoading || !addEmail) ? '#B7B7B7' : '#28a745'
                             }} 
                             className="w-[126px] h-[36px] fontWeight: '500' fontSize: 14 text-[white] px-[20px] py-[8px] br-0 sm:w-auto"
                           >
