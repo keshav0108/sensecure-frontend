@@ -92,25 +92,31 @@ const DocumentManagePage = () => {
         setLogsLoading(false);
       }
   
-      // Access List
+      // Access List and Document Details (combined API call)
       try {
-        const accessList = await withErrorHandling(documentHelpers.getAccessList(documentId || ''));
-        setAccessList(accessList || []);        
+        const { accessList, document } = await withErrorHandling(documentHelpers.getAccessList(documentId || ''));
+        setAccessList(accessList || []);
+        
+        // Set document expiration from the same API response
+        if (document) {
+          setExpiration(document.expiresAt || null);
+          setExpirationInput(document.expiresAt ? String(document.expiresAt).slice(0, 16) : '');
+        }
       } catch (err: any) {
         console.error("Error fetching access list:", err);
       }
-  
-      // Expiration info
-      try {
-        setExpirationLoading(true);
-        const doc = await withErrorHandling(documentHelpers.getDocumentDetails(documentId));
-        setExpiration(doc.expires_at || null);
-        setExpirationInput(doc.expires_at ? String(doc.expires_at).slice(0, 16) : '');
-      } catch {
-        setExpirationError('Could not fetch expiration info.');
-      } finally {
-        setExpirationLoading(false);
-      }
+
+      // Remove the separate expiration fetch since we get it from the access list API
+      // try {
+      //   setExpirationLoading(true);
+      //   const doc = await withErrorHandling(documentHelpers.getDocumentDetails(documentId));
+      //   setExpiration(doc.expires_at || null);
+      //   setExpirationInput(doc.expires_at ? String(doc.expires_at).slice(0, 16) : '');
+      // } catch {
+      //   setExpirationError('Could not fetch expiration info.');
+      // } finally {
+      //   setExpirationLoading(false);
+      // }
     };
   
     fetchData();
@@ -186,7 +192,7 @@ const DocumentManagePage = () => {
       addInputRef.current?.focus();
   
       // Refresh access list
-      const accessList = await withErrorHandling(documentHelpers.getAccessList(documentId));
+      const { accessList } = await withErrorHandling(documentHelpers.getAccessList(documentId));
       setAccessList(accessList || []);
     } catch (err: any) {
       setAddError(err.message || 'Failed to share document.');
@@ -195,18 +201,18 @@ const DocumentManagePage = () => {
     }
   };
     
-  const handleRemoveUser = async (id: string) => {
+  const handleRemoveUser = async (shared_access_id: string) => {
     if (!documentId) {
       setRemoveError('Document ID is missing');
       return;
     }
   
-    setRemoveLoading(id);
+    setRemoveLoading(shared_access_id);
     setRemoveError(null);
   
     try {
       const response = await fetch(
-        getFullUrl(`/v1/docs/${documentId}/access/${id}`),
+        getFullUrl(`/v1/docs/${documentId}/access/${shared_access_id}`),
         {
           method: 'DELETE',
           headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
@@ -219,7 +225,7 @@ const DocumentManagePage = () => {
       }
   
       // Refresh access list after successful removal
-      const accessList = await withErrorHandling(documentHelpers.getAccessList(documentId as string));
+      const { accessList } = await withErrorHandling(documentHelpers.getAccessList(documentId as string));
       setAccessList(accessList || []);
     } catch (err: any) {
       setRemoveError(err.message || 'Failed to remove access.');
@@ -397,22 +403,22 @@ const DocumentManagePage = () => {
                           </tr>
                         ) : (
                           accessList
-                            .filter(entry => entry.userId) // Only show users
+                            .filter(entry => entry.userId) // Use interface field name
                             .map((entry, idx) => (
                               <tr
-                                key={entry.userId}
+                                key={entry.userId} // Use interface field name
                                 className={`${
                                   idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'
                                 } border-b border-gray-300 text-[#707070]`}
                               >
                                 <td style={{justifyContent: 'center', color: '#707070', fontSize: 14, fontWeight: '500', wordWrap: 'break-word'}} className="px-[16px] py-[8px] border-r border-gray-300 font-medium">
-                                  {entry.email || 'Unknown'}
+                                  {entry.email || 'Unknown'} {/* Use interface field name */}
                                 </td>
                                 <td style={{justifyContent: 'center', color: '#707070', fontSize: 14, fontWeight: '500', wordWrap: 'break-word'}} className="px-[16px] py-[8px] border-r border-gray-300 text-xs font-mono">
-                                  {entry.userId}
+                                  {entry.userId} {/* Use interface field name */}
                                 </td>
                                 <td style={{justifyContent: 'center', color: '#707070', fontSize: 14, fontWeight: '500', wordWrap: 'break-word'}} className="px-[16px] py-[8px] border-r border-gray-300 text-xs font-mono ">
-                                  {entry.expiresAt ? (
+                                  {entry.expiresAt ? ( // Use interface field name
                                     new Date(entry.expiresAt).toLocaleString()
                                   ) : (
                                     <span className="text-gray-400">No expiration</span>
@@ -424,14 +430,14 @@ const DocumentManagePage = () => {
                                       background: 'none',
                                       border: 'none',
                                       color: '#FD464E',
-                                      cursor: removeLoading === entry.userId ? 'default' : 'pointer',
+                                      cursor: removeLoading === entry.sharedAccessId ? 'default' : 'pointer', // Use interface field name
                                       fontSize: '14px',
                                     }}
-                                    disabled={removeLoading === entry.userId}
-                                    onClick={() => handleRemoveUser(entry.userId as string)}
+                                    disabled={removeLoading === entry.sharedAccessId} // Use interface field name
+                                    onClick={() => handleRemoveUser(entry.sharedAccessId as string)} // Use interface field name
                                     title="Remove user access"
                                   >
-                                    {removeLoading === entry.userId ? (
+                                    {removeLoading === entry.sharedAccessId ? ( // Use interface field name
                                       <Loader2 className="w-4 h-4 animate-spin" />
                                     ) : (
                                       'Remove'

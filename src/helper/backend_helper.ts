@@ -268,8 +268,9 @@ export const documentHelpers = {
   /**
    * Fetches the access list for a document by ID.
    * Maps the API response to DocumentAccessEntry type, using fallbacks for missing fields.
+   * Also returns the document details from the same API call.
    */
-  getAccessList: async (documentId: string): Promise<DocumentAccessEntry[]> => {
+  getAccessList: async (documentId: string): Promise<{ accessList: DocumentAccessEntry[], document: any }> => {
     const token = localStorage.getItem('access_token');
     if (!token) throw new Error('Authentication token is missing. Please log in again.');
     const response = await fetch(
@@ -284,19 +285,28 @@ export const documentHelpers = {
       throw new Error(`Failed to fetch access list: ${errorText}`);
     }
     const data = await response.json();
-    // Extract accessList from the response object
+    
+    // Extract accessList and document from the response object
     const accessList = Array.isArray(data.accessList) ? data.accessList : [];
+    const document = data.document || {};
+    
     // Map API fields to DocumentAccessEntry type
-    return accessList.map((entry: any) => ({
-      user_id: entry.userId || '',
-      user_email: entry.granted_to_user?.email || '',
-      document_id: entry.documentId || '',
-      access_level: entry.accessLevel || 'view',
-      expires_at: entry.expiresAt || undefined,
-      shared_access_id: entry.id || '',
-      shared_at: entry.createdAt || undefined,
-      shared_by_user_id: entry.sharedById || '',
+    const mappedAccessList = accessList.map((entry: any) => ({
+      sharedAccessId: entry.id || '',
+      documentId: entry.documentId || '',
+      userId: entry.userId || '',
+      email: entry.granted_to_user?.email || '',
+      organizationId: entry.organizationId || undefined,
+      accessLevel: entry.accessLevel || 'view',
+      expiresAt: entry.expiresAt || undefined,
+      sharedAt: entry.createdAt || undefined,
+      sharedByUserId: entry.sharedById || '',
     }));
+
+    return {
+      accessList: mappedAccessList,
+      document: document
+    };
   },
 
   assignAccess: async (documentId: string, userId: string, accessLevel: string, expirationDate?: string): Promise<void> => {
