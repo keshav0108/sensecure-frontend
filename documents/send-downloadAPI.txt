@@ -1,0 +1,137 @@
+==============================
+Frontend Developer Guide: v1/docs/send-download API
+==============================
+
+This guide explains how to use the document upload API for all sharing types: Secure Public, Secure Internal, and Secret. Follow these instructions to integrate the API into your frontend application.
+
+--------------------------------------------------
+1. Endpoint Details
+--------------------------------------------------
+- URL: /v1/docs/send-download
+- Method: POST
+- Content-Type: multipart/form-data
+- Authentication: Bearer token (JWT required)
+
+--------------------------------------------------
+2. Required Fields
+--------------------------------------------------
+| Field        | Type   | Required? | Description                                                                 |
+|--------------|--------|-----------|-----------------------------------------------------------------------------|
+| file         | File   | Yes       | The document file to upload.                                                |
+| sharingType  | String | See below | One of: secure_public, secure_internal, secret. Defaults to secret.         |
+| accessList   | Text   | See below | JSON string array. Required for secret, ignored otherwise.                  |
+| expires_at   | Text   | Optional  | Document-level expiry (ISO8601 string).                                     |
+
+--------------------------------------------------
+3. Sharing Types & How to Use Them
+--------------------------------------------------
+A. Secure Public
+- Who can access? Any authenticated user.
+- How to use:
+  - Set sharingType to secure_public.
+  - Do NOT include accessList.
+
+Example:
+  file: (choose your file)
+  sharingType: secure_public
+
+B. Secure Internal
+- Who can access? Only users from the uploader’s organization (matched by email domain).
+- How to use:
+  - Set sharingType to secure_internal.
+  - Do NOT include accessList.
+
+Example:
+  file: (choose your file)
+  sharingType: secure_internal
+
+C. Secret (Private/Explicit Access List)
+- Who can access? Only users/emails or organizations explicitly listed.
+- How to use:
+  - Set sharingType to secret (or omit, as it defaults to secret).
+  - Must include accessList as a JSON string array.
+  - Each entry: { "email": "...", "expires_at": "...?" } or { "organizationId": "...", "expires_at": "...?" }
+  - You can also set expires_at for the document as a whole (optional).
+
+Example:
+  file: (choose your file)
+  sharingType: secret
+  accessList: [{"email":"user1@example.com"},{"organizationId":"org-uuid","expires_at":"2025-07-01T12:00:00Z"}]
+  expires_at: 2025-12-31T23:59:59Z (optional)
+
+Or, omit sharingType (defaults to secret):
+  file: (choose your file)
+  accessList: [{"email":"user1@example.com"}]
+
+--------------------------------------------------
+4. How to Make the Request (JS/TS Example)
+--------------------------------------------------
+const formData = new FormData();
+// ...append fields as above...
+
+fetch('/v1/docs/send-download', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer ' + jwtToken, // must be set
+  },
+  body: formData,
+})
+.then(res => {
+  if (!res.ok) throw new Error('Upload failed');
+  return res.blob();
+})
+.then(blob => {
+  // Handle the returned HTML file (e.g., trigger download)
+});
+
+--------------------------------------------------
+5. Error Handling
+--------------------------------------------------
+- 400 Bad Request:
+  - Missing required fields (e.g., file, accessList for secret).
+  - Invalid sharingType value.
+  - Malformed accessList (not a JSON array, missing email/orgId).
+- 401 Unauthorized:
+  - Missing or invalid JWT.
+- 403 Forbidden:
+  - User not allowed to upload (rare, usually a backend config issue).
+- 404 Not Found:
+  - Organization not found (if you use a bad orgId in accessList).
+
+Frontend should:
+- Validate file selection before upload.
+- For secret, ensure at least one valid access entry is present.
+- Show clear error messages from the API response.
+
+--------------------------------------------------
+6. Summary Table
+--------------------------------------------------
+| Sharing Type      | Required Fields                | Optional Fields         | Example accessList Value                                 |
+|-------------------|-------------------------------|------------------------|----------------------------------------------------------|
+| secure_public     | file, sharingType             |                        | (do not include)                                         |
+| secure_internal   | file, sharingType             |                        | (do not include)                                         |
+| secret            | file, accessList, sharingType | expires_at             | [{"email":"user1@example.com"},{"organizationId":"..."}]|
+
+--------------------------------------------------
+7. Best Practices
+--------------------------------------------------
+- Always use multipart/form-data.
+- Always include a valid JWT in the Authorization header.
+- For secret, validate the access list on the frontend before sending.
+- Handle the returned HTML file as a download in the UI.
+
+--------------------------------------------------
+8. Sample Postman/Frontend Payloads
+--------------------------------------------------
+Secure Public:
+  file: (file)
+  sharingType: secure_public
+
+Secure Internal:
+  file: (file)
+  sharingType: secure_internal
+
+Secret:
+  file: (file)
+  sharingType: secret
+  accessList: [{"email":"user1@example.com"}] 
