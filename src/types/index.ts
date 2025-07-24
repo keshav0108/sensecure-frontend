@@ -16,6 +16,7 @@ export interface Document {
   htmlTemplate?: string | null;
   maxViews?: number | null;
   currentViews?: number;
+  s3Link?: string | null;
 }
 
 export interface User {

@@ -4,7 +4,7 @@ import { Helmet } from 'react-helmet';
 import Layout from '../../components/Layout';
 import { useUser } from '../../../components/useUser';
 import { useIsAdmin } from '../../components/ui/useIsAdmin';
-import ShareModal from '../../../components/ShareModal';
+import ShareModal from '../../components/ShareModal';
 import { FileText } from 'lucide-react';
 import { RequestAccessDialog } from '../../components/ui/RequestAccessDialog';
 

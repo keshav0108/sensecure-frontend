@@ -109,12 +109,21 @@ export const userHelpers = {
     return response.json();
   },
 
-  onboardUser: async (userData: { name: string; organization_id?: string }): Promise<UserResponse> => {
-    const response = await fetch(USER_PATHS.ONBOARD, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(userData),
+  getCurrentUserProfile: async (): Promise<any> => {
+    const response = await fetch(getFullUrl('/users/me'), {
+      method: 'GET',
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
     });
+    if (!response.ok) throw new Error('Failed to fetch user profile');
+    return response.json();
+  },
+
+  getUserOrganizations: async (): Promise<any[]> => {
+    const response = await fetch(getFullUrl('/users/me/organizations'), {
+      method: 'GET',
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+    });
+    if (!response.ok) throw new Error('Failed to fetch organizations');
     return response.json();
   },
 };
@@ -163,6 +172,7 @@ export const documentHelpers = {
       owner_id: doc.creator_id || doc.owner_id || 'unknown-owner',
       encrypted_data: doc.encrypted_blob || undefined,
       shared_with: doc.shared_with || undefined,
+      s3Link: doc.s3Link || doc.s3_link || null,
     }));
   },
 
@@ -208,6 +218,7 @@ export const documentHelpers = {
       owner_id: doc.creator_id || doc.owner_id || 'unknown-owner',
       encrypted_data: doc.encrypted_blob || undefined,
       shared_with: doc.shared_with || undefined,
+      s3Link: doc.s3Link || doc.s3_link || null,
     }));
   },
 
@@ -506,6 +517,23 @@ export const documentHelpers = {
     }
 
     return true;
+  },
+
+  shareDocumentLink: async (documentId: string, emails: string[], expiresAt?: string) => {
+    const token = localStorage.getItem('access_token');
+    if (!token) throw new Error('Authentication token is missing. Please log in again.');
+    const body: any = { emails };
+    if (expiresAt) body.expires_at = expiresAt;
+    const response = await fetch(getFullUrl(DOCUMENT_PATHS.SHARE_LINK(documentId)), {
+      method: 'POST',
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Failed to share document: ${errorText}`);
+    }
+    return response.json();
   },
 };
 

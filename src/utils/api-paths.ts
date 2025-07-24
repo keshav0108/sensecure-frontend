@@ -36,6 +36,7 @@ export const DOCUMENT_PATHS = {
   DOWNLOAD_WATERMARKED: (documentId: string) => `/v1/docs/${documentId}/download-watermarked-decrypted`,
   SET_EXPIRATION: (documentId: string) => `/v1/docs/${documentId}/expiration`,
   VIEW_WATERMARKED: (documentId: string) => `/v1/docs/${documentId}/view-watermarked-pdf`,
+  SHARE_LINK: (documentId: string) => `/v1/docs/${documentId}/share-link`,
 } as const;
 
 // Document Access Request related endpoints

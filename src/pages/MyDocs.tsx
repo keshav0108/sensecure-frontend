@@ -5,6 +5,7 @@ import CardWrapper from '../components/CardWrapper';
 import { FileText, FolderOpen, Loader2, Trash2 } from 'lucide-react';
 import { Document } from '../types';
 import { documentHelpers } from '../helper/backend_helper';
+import ShareModal from '../components/ShareModal';
 // import { Helmet } from 'react-helmet';
 
 type TabType = 'active' | 'deleted';
@@ -16,6 +17,7 @@ const MyDocs = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [deletingIds, setDeletingIds] = useState<string[]>([]);
+  const [shareModal, setShareModal] = useState<{ open: boolean; docId: string | null; docName: string | null }>({ open: false, docId: null, docName: null });
 
   const fetchActiveDocuments = async () => {
     setLoading(true);
@@ -117,7 +119,18 @@ const MyDocs = () => {
             <div className="flex items-center gap-4">
               <FileText className="w-5 h-5 text-indigo-400" />
               <div>
-                <p className="text-sm font-medium text-gray-900">{doc.name}</p>
+                <p className="text-sm font-medium text-gray-900 flex items-center gap-2">
+                  {doc.name}
+                  {doc.s3Link && (
+                    <span
+                      className="bg-blue-100 text-blue-800 px-2 py-0.5 rounded text-xs font-semibold ml-2"
+                      aria-label="On Cloud"
+                      tabIndex={0}
+                    >
+                      OnCloud
+                    </span>
+                  )}
+                </p>
                 <p className="text-xs text-gray-500 mt-1">
                   {doc.type} · {doc.size ? (doc.size / 1024).toFixed(1) : '-'} KB ·{' '}
                   {new Date(doc.created_at).toLocaleDateString()}
@@ -135,6 +148,17 @@ const MyDocs = () => {
                 >
                   Manage
                 </Link>
+                {doc.s3Link && activeTab === 'active' && (
+                  <button
+                    className="text-xs px-3 py-1 bg-blue-100 text-blue-700 hover:bg-blue-200 rounded-md font-semibold focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    aria-label="Share document"
+                    tabIndex={0}
+                    onClick={() => setShareModal({ open: true, docId: doc.id, docName: doc.name })}
+                    type="button"
+                  >
+                    Share
+                  </button>
+                )}
                 {activeTab === 'active' && (
                   <>
                     {/* <Link
@@ -241,6 +265,12 @@ const MyDocs = () => {
             {renderDocumentList(currentDocuments, true)}
           </div>
         </CardWrapper>
+        <ShareModal
+          isOpen={shareModal.open}
+          onClose={() => setShareModal({ open: false, docId: null, docName: null })}
+          documentId={shareModal.docId || ''}
+          documentName={shareModal.docName || ''}
+        />
       </div>
     </Layout>
   );

@@ -137,6 +137,7 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
   const [sharingType, setSharingType] = useState<'PUBLIC' | 'INTERNAL' | 'SECRET'>('INTERNAL');
   const [secretAccessEmails, setSecretAccessEmails] = useState<string[]>([]);
   const [newSecretEmail, setNewSecretEmail] = useState('');
+  const [cloudStorage, setCloudStorage] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const documentService = new DocumentService();
   const [fieldErrors, setFieldErrors] = useState<{ [key: string]: string }>({});
@@ -263,6 +264,8 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
       if (expiresAt && isValidISODate(expiresAt)) {
         formData.append('expires_at', expiresAt);
       }
+      // --- CloudStorage field ---
+      formData.append('CloudStorage', cloudStorage ? 'true' : 'false');
       // Get auth token
       const token = localStorage.getItem('access_token');
       if (!token) throw new Error('No authentication token found');
@@ -574,6 +577,22 @@ const DocumentUploader: React.FC<DocumentUploaderProps> = ({
               )}
             </div>
           )}
+
+          {/* Cloud Storage Checkbox */}
+          <div className="mb-4 flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="cloudStorage"
+              checked={cloudStorage}
+              onChange={e => setCloudStorage(e.target.checked)}
+              className="accent-indigo-600 w-5 h-5"
+              aria-label="Cloud Storage"
+              disabled={isLoading}
+            />
+            <label htmlFor="cloudStorage" className="text-sm font-medium text-gray-700 select-none cursor-pointer">
+              Cloud Storage
+            </label>
+          </div>
 
           <div>
             <label

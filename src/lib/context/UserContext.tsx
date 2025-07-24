@@ -7,6 +7,7 @@ import {
   ReactNode
 } from 'react';
 import { useAuth } from './AuthContext';
+import { userHelpers } from '../../helper/backend_helper';
 
 interface User {
   id: string;
@@ -17,6 +18,7 @@ interface UserProfile {
   id: string;
   email: string;
   name: string | null;
+  organizations: { id: string; name: string }[];
   org_name: string | null;
   org_id: string | null;
   role: string | null;
@@ -46,33 +48,12 @@ export function UserProvider({ children }: { children: ReactNode }) {
       setIsLoading(false);
       return;
     }
-
     try {
-      console.log('Refreshing user profile for:', user.email);
-
-      // ✅ Replace Supabase call with mock fetch (could be localStorage, or fake backend)
-      // Simulating DB profile fetch
-      const fakeDBProfile: UserProfile | null = {
-        id: user.id,
-        email: user.email,
-        name: 'John Doe',
-        org_name: 'OpenAI Inc.',
-        org_id: 'org_123',
-        role: 'admin',
-        updated_at: new Date().toISOString()
-      };
-
-      if (!fakeDBProfile) {
-        console.log('No profile found, showing onboarding');
-        setProfile(null);
-        setShowOnboarding(true);
-      } else {
-        const { name, org_name } = fakeDBProfile;
-        setProfile(fakeDBProfile);
-        setShowOnboarding(!name || !org_name);
-        console.log('Profile data loaded:', { ...fakeDBProfile, id: '[REDACTED]' });
-      }
-
+      setIsLoading(true);
+      // Fetch real user profile from backend
+      const userProfile = await userHelpers.getCurrentUserProfile();
+      setProfile(userProfile);
+      setShowOnboarding(!userProfile.name || !userProfile.organizations?.length);
     } catch (error) {
       console.error('Error loading user profile:', error);
       setProfile(null);
