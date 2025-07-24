@@ -124,10 +124,10 @@ const MyDocs = () => {
                   {doc.s3Link && (
                     <span
                       className="bg-blue-100 text-blue-800 px-2 py-0.5 rounded text-xs font-semibold ml-2"
-                      aria-label="On Cloud"
+                      aria-label="In Vault"
                       tabIndex={0}
                     >
-                      OnCloud
+                      InVault
                     </span>
                   )}
                 </p>
@@ -140,14 +140,6 @@ const MyDocs = () => {
             {/* Right Side - Action Buttons */}
             {showActions && (
               <div className="flex gap-2 flex-shrink-0">
-                <Link
-                  to={`/documents/manage/${doc.id}`}
-                  className="flex text-xs px-3 py-1 bg-purple-100 text-purple-700 hover:bg-purple-200 rounded-md"
-                  aria-label={`Manage document ${doc.name}`}
-                  tabIndex={0}
-                >
-                  Manage
-                </Link>
                 {doc.s3Link && activeTab === 'active' && (
                   <button
                     className="text-xs px-3 py-1 bg-blue-100 text-blue-700 hover:bg-blue-200 rounded-md font-semibold focus:outline-none focus:ring-2 focus:ring-blue-400"
@@ -159,14 +151,16 @@ const MyDocs = () => {
                     Share
                   </button>
                 )}
+                <Link
+                  to={`/documents/manage/${doc.id}`}
+                  className="flex text-xs px-3 py-1 bg-purple-100 text-purple-700 hover:bg-purple-200 rounded-md"
+                  aria-label={`Manage document ${doc.name}`}
+                  tabIndex={0}
+                >
+                  Manage
+                </Link>
                 {activeTab === 'active' && (
                   <>
-                    {/* <Link
-                      to={`/documents/${doc.id}/share`}
-                      className="text-xs px-3 py-1 bg-green-100 text-green-700 hover:bg-green-200 rounded-md"
-                    >
-                      Share
-                    </Link> */}
                     <button
                       onClick={() => handleDelete(doc.id)}
                       disabled={deletingIds.includes(doc.id)}
