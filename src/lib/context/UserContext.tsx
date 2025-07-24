@@ -23,6 +23,7 @@ interface UserProfile {
   org_id: string | null;
   role: string | null;
   updated_at: string;
+  mobile?: string | null;
 }
 
 interface UserContextType {

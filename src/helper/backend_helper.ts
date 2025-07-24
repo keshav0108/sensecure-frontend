@@ -126,6 +126,21 @@ export const userHelpers = {
     if (!response.ok) throw new Error('Failed to fetch organizations');
     return response.json();
   },
+
+  updateMobile: async (mobile: string) => {
+    const token = localStorage.getItem('access_token');
+    if (!token) throw new Error('Authentication token is missing. Please log in again.');
+    const response = await fetch(getFullUrl('/users/me/mobile'), {
+      method: 'PATCH',
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ mobile }),
+    });
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Failed to update mobile: ${errorText}`);
+    }
+    return response.json();
+  },
 };
 
 // Document helpers
